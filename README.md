@@ -10,7 +10,7 @@ It never blocks, mutes or speeds up ads. Ads play until YouTube shows the Skip b
 - **Skip ads on YouTube** once the Skip button appears.
 - **Keep Autoplay on** for regular YouTube videos, and answer YouTube's "Continue watching?" prompt.
 - **Buttons on the video** in each site's own style: **Auto** (on/off) and **speed** (1x, 1.25x, 1.5x, 2x).
-- **Move past sponsored clips** (off by default, one switch per site). When a Short or Reel shows the site's "Sponsored" label, it moves to the next clip after 5 seconds, which is the same as swiping past it yourself. English labels only for now.
+- **Move past sponsored clips** (off by default, one switch per site). When a Short or Reel shows the site's "Sponsored" label, it moves to the next clip after 5 seconds, which is the same as swiping past it yourself. English labels only for now. *New in v0.5.0: so far it has only been checked against normal Shorts (none were flagged by mistake), not yet against a live sponsored clip. If it misses one, please [open an issue](../../issues) with the site and a screenshot.*
 - **Stop after N videos or M minutes.** It finishes the current clip and pauses; the Auto button shows **Done**. Click it to keep going.
 - **Keyboard shortcuts:** <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd> turns Auto on/off, <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> changes speed.
 - It won't move on if you paused the video, are typing, or the tab is in the background.
