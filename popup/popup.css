@@ -1,0 +1,125 @@
+:root {
+  --bg: #ffffff;
+  --ink: #1e2430;
+  --muted: #5d6675;
+  --line: #e3e6eb;
+  --field: #f1f3f6;
+  --accent: #f5b700;      /* film-leader amber */
+  --accent-ink: #1e2430;
+  --yt: #ff0033;
+  --ig: #e1306c;
+  --fb: #0866ff;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b2029;
+    --ink: #eef1f5;
+    --muted: #9aa3b2;
+    --line: #2c3340;
+    --field: #242b36;
+    --accent: #ffc531;
+    --accent-ink: #1b2029;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0 auto;
+  width: 320px;
+  padding: 14px 16px 12px;
+  font: 13px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+/* Opened as the Options page in a tab */
+body.in-tab { margin-top: 32px; border: 1px solid var(--line); border-radius: 12px; }
+
+/* Header */
+.top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.reel { width: 26px; height: 26px; flex: none; fill: none; stroke: var(--ink); stroke-width: 2; }
+.reel .hub { fill: var(--accent); stroke: none; }
+h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+.saved { margin-left: auto; font-size: 12px; color: var(--muted); }
+
+/* Sites */
+.site { padding: 7px 0; border-top: 1px solid var(--line); }
+h2 {
+  display: flex; align-items: center; gap: 8px;
+  margin: 0 0 4px; font-size: 13px; font-weight: 650;
+}
+.dot { width: 8px; height: 8px; border-radius: 50%; }
+.dot.yt { background: var(--yt); }
+.dot.ig { background: var(--ig); }
+.dot.fb { background: var(--fb); }
+
+.row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 3px 0 3px 16px; cursor: pointer;
+}
+.row span { color: var(--ink); }
+
+/* Switch */
+.switch {
+  appearance: none; flex: none; margin: 0; cursor: pointer;
+  width: 34px; height: 20px; border-radius: 10px;
+  background: var(--line); position: relative; transition: background-color .15s;
+}
+.switch::after {
+  content: ""; position: absolute; top: 2px; left: 2px;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: var(--bg); box-shadow: 0 1px 2px rgba(0, 0, 0, .25);
+  transition: transform .15s;
+}
+.switch:checked { background: var(--accent); }
+.switch:checked::after { transform: translateX(14px); background: var(--accent-ink); }
+
+/* Playback */
+.tuning { border-top: 1px solid var(--line); padding-top: 10px; }
+fieldset { border: 0; margin: 0 0 10px; padding: 0; min-width: 0; }
+legend, .legend { padding: 0; margin: 0 0 6px; font-weight: 650; }
+
+.seg { display: grid; grid-template-columns: repeat(4, 1fr); }
+.seg legend { grid-column: 1 / -1; }
+.seg label { position: relative; }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg span {
+  display: block; padding: 6px 0; text-align: center; cursor: pointer;
+  background: var(--field); font-variant-numeric: tabular-nums;
+  border-right: 1px solid var(--bg);
+}
+.seg label:first-of-type span { border-radius: 8px 0 0 8px; }
+.seg label:last-of-type span { border-radius: 0 8px 8px 0; border-right: 0; }
+.seg input:checked + span { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.seg input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: -2px; }
+
+.stop { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stop .legend { grid-column: 1 / -1; margin: 0; }
+.stepper {
+  display: grid; grid-template-columns: 30px 1fr 30px; align-items: center;
+  background: var(--field); border-radius: 8px;
+}
+.stepper button {
+  height: 30px; border: 0; background: none; color: var(--ink);
+  font-size: 16px; cursor: pointer; border-radius: 8px;
+}
+.stepper button:hover { background: var(--line); }
+.stepper output { text-align: center; font-variant-numeric: tabular-nums; }
+.stepper output.off { color: var(--muted); }
+.caption { margin: 4px 0 0; text-align: center; font-size: 12px; color: var(--muted); }
+
+/* Footer */
+.keys {
+  display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center;
+  margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line);
+  font-size: 12px; color: var(--muted);
+}
+kbd {
+  font: inherit; font-size: 11px; padding: 0 4px; border-radius: 4px;
+  border: 1px solid var(--line); background: var(--field); color: var(--ink);
+}
+.keys a { margin-left: auto; color: var(--ink); }
+
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

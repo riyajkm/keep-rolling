@@ -1,0 +1,58 @@
+# Keep Rolling
+
+A small Chrome extension for hands-free short videos. When a YouTube Short, Instagram Reel or Facebook Reel ends, it moves to the next one. On YouTube it also clicks **Skip** as soon as an ad allows it.
+
+It never blocks, mutes or speeds up ads. Ads play until YouTube shows the Skip button.
+
+## Features
+
+- **Auto-next** on YouTube Shorts, Instagram Reels and Facebook Reels. It holds on the last frame for the pause you choose, then moves on, so clips don't restart first.
+- **Skip ads on YouTube** once the Skip button appears.
+- **Keep Autoplay on** for regular YouTube videos, and answer YouTube's "Continue watching?" prompt.
+- **Buttons on the video** in each site's own style: **Auto** (on/off) and **speed** (1x, 1.25x, 1.5x, 2x).
+- **Stop after N videos or M minutes.** It finishes the current clip and pauses; the Auto button shows **Done**. Click it to keep going.
+- **Keyboard shortcuts:** <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd> turns Auto on/off, <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> changes speed.
+- It won't move on if you paused the video, are typing, or the tab is in the background.
+
+## Install
+
+1. Download `keep-rolling-vX.Y.Z.zip` from the [latest release](../../releases/latest) and unzip it.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and choose the unzipped folder.
+4. Pin Keep Rolling to the toolbar. Click it to change settings, or right-click it and choose **Options**.
+
+Works in Chrome and other Chromium browsers (Edge, Brave).
+
+## Permissions
+
+| Permission | Why |
+|---|---|
+| `storage` | Saves your settings in your browser. |
+| `debugger` | YouTube ignores clicks sent by scripts, so Keep Rolling briefly attaches to the YouTube tab to send one real mouse click on **Skip** (or **Yes** on "Continue watching?"), then detaches. Chrome shows a "started debugging this browser" bar for a moment when this happens. |
+| Site access to youtube.com, instagram.com, facebook.com | To run on those pages only. |
+
+## Privacy
+
+Keep Rolling has no server, no analytics and no accounts. Nothing you watch or set leaves your browser.
+
+## When a site changes
+
+YouTube, Instagram and Facebook change their pages often. Each site's selectors sit at the top of its file in `content/`. If something stops working, that's the first place to look. Issues and pull requests are welcome.
+
+## Development
+
+No build step. Edit the files, then click reload on the extension card at `chrome://extensions` and refresh the site's tab.
+
+```
+node --test tests/
+```
+
+To publish a release, bump `version` in `manifest.json`, then push a matching tag (`git tag v0.4.0 && git push --tags`). The release workflow runs the tests and attaches the zip.
+
+## Disclaimer
+
+Not affiliated with or endorsed by YouTube, Google, Instagram, Facebook or Meta. Use it in line with each site's terms.
+
+## License
+
+[MIT](LICENSE)

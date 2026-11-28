@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Keep Rolling</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="top">
+    <svg class="reel" viewBox="0 0 32 32" aria-hidden="true">
+      <circle cx="16" cy="16" r="13"/>
+      <circle cx="16" cy="9.5" r="3"/><circle cx="16" cy="22.5" r="3"/>
+      <circle cx="9.5" cy="16" r="3"/><circle cx="22.5" cy="16" r="3"/>
+      <circle cx="16" cy="16" r="1.4" class="hub"/>
+    </svg>
+    <h1>Keep Rolling</h1>
+    <span class="saved" id="saved" role="status" aria-live="polite"></span>
+  </header>
+
+  <section class="sites" aria-label="Sites">
+    <div class="site">
+      <h2><span class="dot yt" aria-hidden="true"></span>YouTube</h2>
+      <label class="row"><span>Next Short when one ends</span><input type="checkbox" class="switch" data-path="youtube.shorts"></label>
+      <label class="row"><span>Click “Skip” on ads</span><input type="checkbox" class="switch" data-path="youtube.skipAds"></label>
+      <label class="row"><span>Keep Autoplay on</span><input type="checkbox" class="switch" data-path="youtube.autoplay"></label>
+      <label class="row"><span>Answer “Continue watching?”</span><input type="checkbox" class="switch" data-path="youtube.keepWatching"></label>
+    </div>
+    <div class="site">
+      <h2><span class="dot ig" aria-hidden="true"></span>Instagram</h2>
+      <label class="row"><span>Next Reel when one ends</span><input type="checkbox" class="switch" data-path="instagram.reels"></label>
+    </div>
+    <div class="site">
+      <h2><span class="dot fb" aria-hidden="true"></span>Facebook</h2>
+      <label class="row"><span>Next Reel when one ends</span><input type="checkbox" class="switch" data-path="facebook.reels"></label>
+    </div>
+  </section>
+
+  <section class="tuning" aria-label="Playback">
+    <fieldset class="seg" data-key="speed">
+      <legend>Speed on Shorts and Reels</legend>
+      <label><input type="radio" name="speed" value="1"><span>1x</span></label>
+      <label><input type="radio" name="speed" value="1.25"><span>1.25x</span></label>
+      <label><input type="radio" name="speed" value="1.5"><span>1.5x</span></label>
+      <label><input type="radio" name="speed" value="2"><span>2x</span></label>
+    </fieldset>
+
+    <fieldset class="seg" data-key="delayMs">
+      <legend>Pause before the next one</legend>
+      <label><input type="radio" name="delayMs" value="0"><span>None</span></label>
+      <label><input type="radio" name="delayMs" value="500"><span>0.5s</span></label>
+      <label><input type="radio" name="delayMs" value="1000"><span>1s</span></label>
+      <label><input type="radio" name="delayMs" value="2000"><span>2s</span></label>
+    </fieldset>
+
+    <div class="stop">
+      <p class="legend">Stop after</p>
+      <div>
+        <div class="stepper" data-path="stopAfter.videos" data-step="5" data-max="500" data-unit="videos">
+          <button type="button" class="minus" aria-label="Fewer videos">−</button>
+          <output aria-live="polite"></output>
+          <button type="button" class="plus" aria-label="More videos">+</button>
+        </div>
+        <p class="caption">Videos</p>
+      </div>
+      <div>
+        <div class="stepper" data-path="stopAfter.minutes" data-step="5" data-max="600" data-unit="min">
+          <button type="button" class="minus" aria-label="Fewer minutes">−</button>
+          <output aria-live="polite"></output>
+          <button type="button" class="plus" aria-label="More minutes">+</button>
+        </div>
+        <p class="caption">Minutes</p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="keys">
+    <span><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd> Auto on/off</span>
+    <span><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> Speed</span>
+    <a href="#" id="shortcuts">Change keys</a>
+  </footer>
+
+  <script src="../content/common.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

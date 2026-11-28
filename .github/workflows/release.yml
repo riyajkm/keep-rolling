@@ -1,0 +1,42 @@
+name: Release
+
+# Push a tag like v0.4.0 to build the extension zip and attach it to a GitHub release.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run tests
+        run: node --test tests/
+
+      - name: Check the tag matches manifest.json
+        run: |
+          VERSION=$(node -p "require('./manifest.json').version")
+          if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match manifest version $VERSION" && exit 1
+          fi
+
+      - name: Build zip
+        run: |
+          mkdir -p dist
+          zip -r "dist/keep-rolling-${GITHUB_REF_NAME}.zip" \
+            manifest.json background.js content popup icons LICENSE README.md
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "dist/keep-rolling-${GITHUB_REF_NAME}.zip" \
+            --title "Keep Rolling $GITHUB_REF_NAME" --generate-notes

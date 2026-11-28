@@ -1,0 +1,93 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const KR = require('../content/common.js');
+
+test('mergeSettings overrides nested values and keeps defaults', () => {
+  const merged = KR.mergeSettings(KR.DEFAULTS, { youtube: { skipAds: false }, delayMs: 2000 });
+  assert.strictEqual(merged.youtube.skipAds, false);
+  assert.strictEqual(merged.youtube.shorts, true);
+  assert.strictEqual(merged.instagram.reels, true);
+  assert.strictEqual(merged.delayMs, 2000);
+});
+
+test('mergeSettings handles missing stored settings', () => {
+  assert.deepStrictEqual(KR.mergeSettings(KR.DEFAULTS, undefined), KR.DEFAULTS);
+});
+
+test('isLoopRestart detects a jump from the end back to the start', () => {
+  assert.strictEqual(KR.isLoopRestart(14.8, 0.2, 15), true);
+  assert.strictEqual(KR.isLoopRestart(7, 7.3, 15), false);
+  assert.strictEqual(KR.isLoopRestart(5, 0.1, 15), false); // user seeked back mid-video
+  assert.strictEqual(KR.isLoopRestart(1.9, 0.1, 2), false); // too short to judge
+});
+
+test('evaluateTick fires once on a loop of the same clip', () => {
+  // 14.5 is outside the near-end window, so only the loop check can catch this.
+  let r = KR.evaluateTick(undefined, { src: 'a', duration: 15, currentTime: 14.5, ended: false }, 10000);
+  assert.strictEqual(r.fire, false);
+  r = KR.evaluateTick(r.state, { src: 'a', duration: 15, currentTime: 0.2, ended: false }, 10300);
+  assert.strictEqual(r.fire, true);
+  r = KR.evaluateTick(r.state, { src: 'a', duration: 15, currentTime: 14.5, ended: false }, 11000);
+  r = KR.evaluateTick(r.state, { src: 'a', duration: 15, currentTime: 0.1, ended: false }, 11300);
+  assert.strictEqual(r.fire, false); // within cooldown
+});
+
+test('evaluateTick does not treat a swap to a new clip as a loop', () => {
+  let r = KR.evaluateTick(undefined, { src: 'a', duration: 30, currentTime: 20, ended: false }, 10000);
+  r = KR.evaluateTick(r.state, { src: 'b', duration: 15, currentTime: 0.2, ended: false }, 10300);
+  assert.strictEqual(r.fire, false);
+  // Same src reused with a different duration (blob players) also counts as a new clip.
+  r = KR.evaluateTick(r.state, { src: 'b', duration: 21, currentTime: 0.1, ended: false }, 10600);
+  assert.strictEqual(r.fire, false);
+});
+
+test('evaluateTick fires once when a video ends', () => {
+  let r = KR.evaluateTick(undefined, { src: 'a', duration: 10, currentTime: 10, ended: true }, 10000);
+  assert.strictEqual(r.fire, true);
+  r = KR.evaluateTick(r.state, { src: 'a', duration: 10, currentTime: 10, ended: true }, 20000);
+  assert.strictEqual(r.fire, false);
+});
+
+test('evaluateTick fires just before the end, and the loop right after does not fire again', () => {
+  let r = KR.evaluateTick(undefined, { src: 'a', duration: 15, currentTime: 14.5, ended: false, paused: false }, 10000);
+  assert.strictEqual(r.fire, false);
+  r = KR.evaluateTick(r.state, { src: 'a', duration: 15, currentTime: 14.8, ended: false, paused: false }, 10100);
+  assert.strictEqual(r.fire, true);
+  r = KR.evaluateTick(r.state, { src: 'a', duration: 15, currentTime: 0.1, ended: false, paused: false }, 10400);
+  assert.strictEqual(r.fire, false);
+});
+
+test('evaluateTick does not fire when paused near the end', () => {
+  const r = KR.evaluateTick(undefined, { src: 'a', duration: 15, currentTime: 14.8, ended: false, paused: true }, 10000);
+  assert.strictEqual(r.fire, false);
+});
+
+test('limitReached: off when limits are 0', () => {
+  assert.strictEqual(KR.limitReached({ count: 99, startedAt: 0 }, { videos: 0, minutes: 0 }, 10 ** 9), false);
+});
+
+test('limitReached: stops at the video count', () => {
+  assert.strictEqual(KR.limitReached({ count: 19, startedAt: 0 }, { videos: 20, minutes: 0 }, 0), false);
+  assert.strictEqual(KR.limitReached({ count: 20, startedAt: 0 }, { videos: 20, minutes: 0 }, 0), true);
+});
+
+test('limitReached: stops after the minutes, timed from the session start', () => {
+  const start = 1000;
+  assert.strictEqual(KR.limitReached({ count: 0, startedAt: start }, { videos: 0, minutes: 15 }, start + 14 * 60000), false);
+  assert.strictEqual(KR.limitReached({ count: 0, startedAt: start }, { videos: 0, minutes: 15 }, start + 15 * 60000), true);
+  assert.strictEqual(KR.limitReached({ count: 0, startedAt: null }, { videos: 0, minutes: 15 }, start), false);
+});
+
+test('mergeSettings fills new defaults for older saved settings', () => {
+  const merged = KR.mergeSettings(KR.DEFAULTS, { youtube: { skipAds: false } });
+  assert.deepStrictEqual(merged.stopAfter, { videos: 0, minutes: 0 });
+  assert.strictEqual(merged.youtube.keepWatching, true);
+});
+
+test('isTypingTarget recognises editable elements', () => {
+  assert.strictEqual(KR.isTypingTarget({ tagName: 'INPUT' }), true);
+  assert.strictEqual(KR.isTypingTarget({ tagName: 'TEXTAREA' }), true);
+  assert.strictEqual(KR.isTypingTarget({ tagName: 'DIV', isContentEditable: true }), true);
+  assert.strictEqual(KR.isTypingTarget({ tagName: 'DIV', isContentEditable: false }), false);
+  assert.strictEqual(KR.isTypingTarget(null), false);
+});
