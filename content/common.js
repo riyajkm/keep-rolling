@@ -47,9 +47,14 @@
 
   const SPONSORED_WAIT_S = 5;
 
-  // The site's own ad label: exactly "Sponsored" (English only for now).
+  // The site's own ad badge: "Sponsored" or "Ad", alone or followed by a separator
+  // ("Sponsored · Brand", "Ad · 0:15"). Hidden zero-width characters and non-breaking
+  // spaces are ignored. Badges are short, so long captions never match. English only.
   function isSponsoredLabel(text) {
-    return typeof text === 'string' && /^\s*sponsored\s*$/i.test(text);
+    if (typeof text !== 'string') return false;
+    const t = text.replace(/[​-‍⁠﻿]/g, '').replace(/ /g, ' ').trim();
+    if (!t || t.length > 60) return false;
+    return /^(sponsored|ad)(\s*[·•|:\-–]\s*.*)?$/i.test(t);
   }
 
   // Move past a sponsored clip once it has played SPONSORED_WAIT_S seconds, once per clip.
@@ -126,6 +131,20 @@
     return best;
   }
 
+  // The element matching `selector` that is most on screen (at least half visible), or null.
+  function mostVisible(selector) {
+    let best = null;
+    let bestArea = 0;
+    for (const el of document.querySelectorAll(selector)) {
+      const { area, ratio } = visibleArea(el);
+      if (ratio >= 0.5 && area > bestArea) {
+        best = el;
+        bestArea = area;
+      }
+    }
+    return best;
+  }
+
   function findScrollableAncestor(el) {
     for (let node = el.parentElement; node && node !== document.body; node = node.parentElement) {
       const oy = getComputedStyle(node).overflowY;
@@ -169,7 +188,7 @@
   const KR = {
     DEFAULTS, mergeSettings, isLoopRestart, evaluateTick, limitReached, isTypingTarget,
     isSponsoredLabel, shouldSkipSponsored,
-    isClickable, findActiveVideo, scrollToNext, pressKey, clickFirst,
+    isClickable, findActiveVideo, mostVisible, scrollToNext, pressKey, clickFirst,
     settings: mergeSettings(DEFAULTS, undefined),
   };
 
@@ -283,47 +302,120 @@
     return null;
   };
 
-  // True when the clip shows a visible "Sponsored" label next to the video
-  // (not one belonging to the clip above or below).
-  KR.isSponsoredClip = function (video, scope) {
-    const vr = video.getBoundingClientRect();
+  // The text written directly inside an element (not inside its children).
+  function ownText(el) {
+    let t = '';
+    for (const n of el.childNodes) if (n.nodeType === 3) t += n.nodeValue;
+    return t;
+  }
+
+  // How the clip is marked as an ad, or '' if it isn't.
+  //   adSel:  the site's own ad components (strongest signal, language independent)
+  //   label:  a visible "Sponsored"/"Ad" badge alongside the clip (not the clip above/below)
+  KR.sponsoredReason = function (scope, anchor, adSel) {
+    if (adSel) {
+      for (const el of scope.querySelectorAll(adSel)) {
+        if (el.getClientRects().length > 0 || el.querySelector('*')) return 'ad component';
+      }
+    }
+    const ar = anchor.getBoundingClientRect();
     const beside = (el) => {
       const r = el.getBoundingClientRect();
-      return r.width > 0 && r.height > 0 && r.bottom > vr.top - 10 && r.top < vr.bottom + 120;
+      return r.width > 0 && r.height > 0 && r.bottom > ar.top - 10 && r.top < ar.bottom + 120;
     };
     for (const el of scope.querySelectorAll('[aria-label]')) {
-      if (isSponsoredLabel(el.getAttribute('aria-label')) && beside(el)) return true;
+      if (isSponsoredLabel(el.getAttribute('aria-label')) && beside(el)) return 'label';
     }
-    for (const el of scope.querySelectorAll('span, a, div, p, badge-shape, ad-badge-view-model')) {
-      // Compare only the element's own text, so a whole caption mentioning it doesn't count.
-      if (el.childElementCount > 1) continue;
-      if (isSponsoredLabel(el.textContent) && beside(el) && isClickable(el)) return true;
+    for (const el of scope.querySelectorAll('*')) {
+      // A badge is either an element's own text, or a small element whose whole text is the
+      // badge (handles labels split across child spans). Long captions never match.
+      const own = ownText(el);
+      const whole = el.childElementCount <= 3 ? el.textContent : '';
+      if ((isSponsoredLabel(own) || isSponsoredLabel(whole)) && beside(el) && isClickable(el)) return 'label';
     }
-    return false;
+    return '';
   };
 
-  // Moves past sponsored clips after they've played SPONSORED_WAIT_S seconds.
-  KR.watchSponsored = function ({ site, isPage, scopeSel, likeSel, advance }) {
-    const skipped = new WeakMap(); // video -> src we already skipped
+  // Moves past sponsored clips after 5 seconds: playback time for video ads,
+  // time on screen for image ads (no video).
+  //   activeScope(): optional, the site's "current clip" element (e.g. YouTube's active Short)
+  //   findAd():      optional, returns the on-screen ad element when the site renders ads
+  //                  outside the clip element (YouTube Shorts ad slots), else null
+  KR.watchSponsored = function ({ site, isPage, scopeSel, likeSel, activeScope, adSel, findAd, advance }) {
+    const skipped = new WeakSet(); // scope elements / clip keys already handled
+    const skippedSrc = new WeakMap(); // video -> src already skipped
+    const firstSeen = new WeakMap(); // scope -> when it was first seen as sponsored (image ads)
+    let lastLogged = null;
+    let prevScope = null;
+
+    const countdown = () => KR.adCountdown || { show() {}, hide() {} }; // from ui.js
+
     setInterval(() => {
-      if (document.hidden || !isPage() || !KR.settings[site].skipSponsored) return;
-      const video = findActiveVideo();
-      if (!video || !isFinite(video.duration)) return;
-      if (isTypingTarget(document.activeElement)) return;
-      const scope = KR.findReelScope(video, { scopeSel, likeSel });
-      if (!scope) return;
-      const sponsored = KR.isSponsoredClip(video, scope);
-      const go = shouldSkipSponsored({
-        enabled: true,
-        sponsored,
-        currentTime: video.currentTime,
-        paused: video.paused,
-        alreadySkipped: skipped.get(video) === video.currentSrc,
-      });
-      if (!go) return;
-      skipped.set(video, video.currentSrc);
+      if (document.hidden || !isPage() || !KR.settings[site].skipSponsored) return countdown().hide();
+      if (isTypingTarget(document.activeElement)) return countdown().hide();
+
+      const visibleVideoIn = (el) => [...el.querySelectorAll('video')].find((v) => v.getClientRects().length) || null;
+
+      // 1. An ad shown in its own slot (outside the clip element).
+      const ad = findAd ? findAd() : null;
+      let scope = ad;
+      let video = ad ? visibleVideoIn(ad) : null;
+      // 2. Otherwise, the current clip, checked for ad labels/components below.
+      if (!scope) {
+        scope = activeScope ? activeScope() : null;
+        video = scope ? visibleVideoIn(scope) : null;
+      }
+      if (!scope) {
+        video = findActiveVideo();
+        scope = video ? KR.findReelScope(video, { scopeSel, likeSel }) : null;
+      }
+      if (!scope) return countdown().hide();
+
+      // Sites reuse clip elements for later clips, so forget a clip's state once we leave it.
+      if (scope !== prevScope) {
+        if (prevScope) {
+          skipped.delete(prevScope);
+          firstSeen.delete(prevScope);
+          if (lastLogged === prevScope) lastLogged = null;
+        }
+        prevScope = scope;
+      }
+
+      const reason = ad ? 'ad slot' : KR.sponsoredReason(scope, video || scope, adSel);
+      if (!reason) {
+        firstSeen.delete(scope);
+        return countdown().hide();
+      }
+      if (lastLogged !== scope) {
+        lastLogged = scope;
+        console.info(`[Keep Rolling] sponsored clip detected (${reason})`);
+      }
+
+      const hasVideo = video && isFinite(video.duration);
+      if (!firstSeen.has(scope)) firstSeen.set(scope, Date.now());
+      const elapsed = hasVideo ? video.currentTime : (Date.now() - firstSeen.get(scope)) / 1000;
+      const paused = hasVideo ? video.paused : false;
+      const alreadySkipped = hasVideo ? skippedSrc.get(video) === video.currentSrc : skipped.has(scope);
+      // "Stay" (or an earlier skip) marks this ad as handled: no countdown, no skip.
+      if (alreadySkipped) return countdown().hide();
+
+      const markHandled = () => {
+        if (hasVideo) skippedSrc.set(video, video.currentSrc);
+        skipped.add(scope);
+        firstSeen.delete(scope);
+      };
+      const go = shouldSkipSponsored({ enabled: true, sponsored: true, currentTime: elapsed, paused, alreadySkipped });
+      if (!go) {
+        countdown().show(video || scope, SPONSORED_WAIT_S - elapsed, paused, () => {
+          markHandled();
+          console.info('[Keep Rolling] staying on this sponsored clip');
+        });
+        return;
+      }
+      markHandled();
+      countdown().hide();
       console.info('[Keep Rolling] moving past a sponsored clip');
-      advance(video);
+      advance(video || scope);
     }, 500);
   };
 

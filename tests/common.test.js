@@ -84,13 +84,30 @@ test('mergeSettings fills new defaults for older saved settings', () => {
   assert.strictEqual(merged.youtube.keepWatching, true);
 });
 
-test('isSponsoredLabel matches only the exact Sponsored label', () => {
+test('isSponsoredLabel matches the ad label and its common variants', () => {
   assert.strictEqual(KR.isSponsoredLabel('Sponsored'), true);
   assert.strictEqual(KR.isSponsoredLabel('  sponsored '), true);
-  assert.strictEqual(KR.isSponsoredLabel('Sponsored · Shop now'), false);
+  assert.strictEqual(KR.isSponsoredLabel('Sponsored · Brand name'), true);
+  assert.strictEqual(KR.isSponsoredLabel('Sponsored • brand.com'), true);
+  assert.strictEqual(KR.isSponsoredLabel('Spon​sored'), true); // hidden zero-width character
+  assert.strictEqual(KR.isSponsoredLabel('Ad'), true);
+  assert.strictEqual(KR.isSponsoredLabel('Ad · 0:15'), true);
+});
+
+test('isSponsoredLabel ignores captions and titles that only mention it', () => {
   assert.strictEqual(KR.isSponsoredLabel('Not sponsored, just my review'), false);
+  assert.strictEqual(KR.isSponsoredLabel('This video is sponsored by nobody'), false);
+  assert.strictEqual(KR.isSponsoredLabel('Adidas haul'), false);
+  assert.strictEqual(KR.isSponsoredLabel('Add to cart'), false);
+  assert.strictEqual(KR.isSponsoredLabel('Sponsored '.repeat(10)), false); // too long to be a badge
   assert.strictEqual(KR.isSponsoredLabel(''), false);
   assert.strictEqual(KR.isSponsoredLabel(null), false);
+});
+
+test('shouldSkipSponsored also works by seconds shown, for image ads with no video', () => {
+  const base = { enabled: true, sponsored: true, paused: false, alreadySkipped: false };
+  assert.strictEqual(KR.shouldSkipSponsored({ ...base, currentTime: 5.2 }), true);
+  assert.strictEqual(KR.shouldSkipSponsored({ ...base, currentTime: 3 }), false);
 });
 
 test('shouldSkipSponsored waits 5 seconds of playback, once per clip', () => {

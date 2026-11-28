@@ -64,6 +64,22 @@
 
   /* Off state everywhere: slashed icon, dimmed */
   .kr-item.kr-off .kr-icon { opacity: .65; }
+
+  /* Sponsored-clip countdown pill */
+  .kr-ad-pill {
+    position: fixed; z-index: 2147483000; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px 6px 6px 14px; border-radius: 999px;
+    background: rgba(0,0,0,.72); color: #fff;
+    font: 500 13px/20px Roboto, "Segoe UI", system-ui, sans-serif;
+    font-variant-numeric: tabular-nums; pointer-events: auto;
+  }
+  .kr-ad-pill button {
+    all: unset; cursor: pointer; padding: 2px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.18); font-weight: 600;
+  }
+  .kr-ad-pill button:hover { background: rgba(255,255,255,.3); }
+  .kr-ad-pill button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   `;
 
   function ensureStyle() {
@@ -101,6 +117,44 @@
     });
     return btn;
   }
+
+  // Countdown shown on a sponsored clip: "Ad · next in 3" with a Stay button.
+  let pill = null;
+  let pillStay = null;
+  KR.adCountdown = {
+    show(anchor, secondsLeft, paused, onStay) {
+      ensureStyle();
+      if (!pill || !pill.isConnected) {
+        pill = document.createElement('div');
+        pill.className = 'kr-ad-pill';
+        pill.setAttribute('role', 'status');
+        pill.setAttribute('aria-live', 'polite');
+        const text = document.createElement('span');
+        const stay = document.createElement('button');
+        stay.type = 'button';
+        stay.textContent = 'Stay';
+        stay.title = 'Watch this ad, don’t skip it';
+        stay.addEventListener('click', (e) => {
+          e.preventDefault();
+          if (pillStay) pillStay();
+          KR.adCountdown.hide();
+        });
+        pill.append(text, stay);
+        shield(pill);
+        document.body.appendChild(pill);
+      }
+      pillStay = onStay;
+      const s = Math.max(0, Math.ceil(secondsLeft));
+      pill.firstChild.textContent = paused ? 'Ad · paused' : `Ad · next in ${s}`;
+      const r = anchor.getBoundingClientRect();
+      pill.style.left = `${r.left + r.width / 2}px`;
+      pill.style.top = `${Math.max(8, r.top + 12)}px`;
+      pill.style.display = '';
+    },
+    hide() {
+      if (pill) pill.style.display = 'none';
+    },
+  };
 
   /**
    * site:        'youtube' | 'instagram' | 'facebook'

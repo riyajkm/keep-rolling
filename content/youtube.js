@@ -17,6 +17,10 @@
   const IDLE_DIALOG = 'ytd-popup-container yt-confirm-dialog-renderer, ytd-popup-container tp-yt-paper-dialog';
   const IDLE_TEXT = /continue watching/i;
   const IDLE_CONFIRM = ['#confirm-button button', '#confirm-button', 'button[aria-label="Yes"]'];
+  // Sponsored Shorts: the ad slot and the visible parts of its "Sponsored" card
+  // (seen live 2026-11-29: ytd-ad-slot-renderer > … > reels-ad-metadata-view-model > … .ytBadgeShapeText "Sponsored").
+  const AD_SLOT = 'ytd-ad-slot-renderer';
+  const AD_SLOT_PARTS = 'reels-ad-metadata-view-model, reels-ad-card-buttoned-view-model, ad-badge-view-model, .ytBadgeShapeText';
   const LIKE = 'like-button-view-model, button[aria-label*="like" i]';
   const COMMENT = 'button[aria-label*="comment" i]';
 
@@ -124,7 +128,31 @@
 
     // 4. Move past sponsored Shorts after 5 seconds (opt-in).
     KR.watchSponsored({
-      site: 'youtube', isPage: isShortsPage, scopeSel: 'ytd-reel-video-renderer', likeSel: LIKE, advance: nextShort,
+      site: 'youtube',
+      isPage: isShortsPage,
+      scopeSel: 'ytd-reel-video-renderer',
+      likeSel: LIKE,
+      // The Short on screen, including image ads that have no video.
+      activeScope: () => KR.mostVisible('ytd-reel-video-renderer'),
+      // YouTube's own ad components inside a Short. None appear in normal Shorts.
+      adSel: 'ytd-ad-slot-renderer, ytd-in-feed-ad-layout-renderer, ad-badge-view-model, ytd-ad-badge-renderer, [class*="AdBadge"]',
+      // Sponsored Shorts: the "Sponsored" card sits in an ad slot (#ads-overlay) next to the
+      // Short player, not inside it. An ad counts when that card is visible and fully on screen.
+      // Return the clip's whole overlay container, so a video ad is timed by its own playback
+      // (and pausing it still stops the skip); image ads fall back to time on screen.
+      findAd: () => {
+        for (const slot of document.querySelectorAll(AD_SLOT)) {
+          for (const el of slot.querySelectorAll(AD_SLOT_PARTS)) {
+            if (!KR.isClickable(el)) continue;
+            const r = el.getBoundingClientRect();
+            if (r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth) {
+              return slot.closest('#reel-overlay-container') || slot;
+            }
+          }
+        }
+        return null;
+      },
+      advance: nextShort,
     });
 
     KR.mountControls({ site: 'youtube', feature: 'shorts', isPage: isShortsPage, likeSel: LIKE, commentSel: COMMENT });
