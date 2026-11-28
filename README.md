@@ -44,7 +44,7 @@ YouTube, Instagram and Facebook change their pages often. Each site's selectors 
 No build step. Edit the files, then click reload on the extension card at `chrome://extensions` and refresh the site's tab.
 
 ```
-node --test tests/
+node --test tests/*.test.js
 ```
 
 To publish a release, bump `version` in `manifest.json`, then push a matching tag (`git tag v0.4.0 && git push --tags`). The release workflow runs the tests and attaches the zip.

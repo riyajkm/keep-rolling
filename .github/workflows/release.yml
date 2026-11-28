@@ -19,7 +19,7 @@ jobs:
           node-version: 22
 
       - name: Run tests
-        run: node --test tests/
+        run: node --test tests/*.test.js
 
       - name: Check the tag matches manifest.json
         run: |
