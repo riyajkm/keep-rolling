@@ -9,12 +9,17 @@
   const isReelsPage = () => REELS_PATH.test(location.pathname);
 
   KR.loadSettings().then(() => {
+    const nextReel = () => {
+      if (!KR.clickFirst(NEXT_SELECTORS)) KR.pressKey('ArrowDown');
+    };
+
     KR.watchVideoEnd({
       isActivePage: () => KR.settings.facebook.reels && isReelsPage(),
-      onEnd: () => {
-        if (!KR.clickFirst(NEXT_SELECTORS)) KR.pressKey('ArrowDown');
-      },
+      onEnd: nextReel,
     });
+
+    // Move past sponsored Reels after 5 seconds (opt-in).
+    KR.watchSponsored({ site: 'facebook', isPage: isReelsPage, likeSel: LIKE, advance: nextReel });
 
     KR.mountControls({ site: 'facebook', feature: 'reels', isPage: isReelsPage, likeSel: LIKE, commentSel: COMMENT });
   });

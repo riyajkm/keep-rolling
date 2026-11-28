@@ -10,12 +10,17 @@
   const isReelsPage = () => REELS_PATH.test(location.pathname);
 
   KR.loadSettings().then(() => {
+    const nextReel = (video) => {
+      if (!KR.clickFirst(NEXT_SELECTORS)) KR.scrollToNext(video);
+    };
+
     KR.watchVideoEnd({
       isActivePage: () => KR.settings.instagram.reels && isReelsPage(),
-      onEnd: (video) => {
-        if (!KR.clickFirst(NEXT_SELECTORS)) KR.scrollToNext(video);
-      },
+      onEnd: nextReel,
     });
+
+    // Move past sponsored Reels after 5 seconds (opt-in).
+    KR.watchSponsored({ site: 'instagram', isPage: isReelsPage, likeSel: LIKE, advance: nextReel });
 
     KR.mountControls({ site: 'instagram', feature: 'reels', isPage: isReelsPage, likeSel: LIKE, commentSel: COMMENT });
   });

@@ -84,6 +84,32 @@ test('mergeSettings fills new defaults for older saved settings', () => {
   assert.strictEqual(merged.youtube.keepWatching, true);
 });
 
+test('isSponsoredLabel matches only the exact Sponsored label', () => {
+  assert.strictEqual(KR.isSponsoredLabel('Sponsored'), true);
+  assert.strictEqual(KR.isSponsoredLabel('  sponsored '), true);
+  assert.strictEqual(KR.isSponsoredLabel('Sponsored · Shop now'), false);
+  assert.strictEqual(KR.isSponsoredLabel('Not sponsored, just my review'), false);
+  assert.strictEqual(KR.isSponsoredLabel(''), false);
+  assert.strictEqual(KR.isSponsoredLabel(null), false);
+});
+
+test('shouldSkipSponsored waits 5 seconds of playback, once per clip', () => {
+  const base = { enabled: true, sponsored: true, currentTime: 5.1, paused: false, alreadySkipped: false };
+  assert.strictEqual(KR.shouldSkipSponsored(base), true);
+  assert.strictEqual(KR.shouldSkipSponsored({ ...base, currentTime: 4.9 }), false);
+  assert.strictEqual(KR.shouldSkipSponsored({ ...base, enabled: false }), false);
+  assert.strictEqual(KR.shouldSkipSponsored({ ...base, sponsored: false }), false);
+  assert.strictEqual(KR.shouldSkipSponsored({ ...base, paused: true }), false);
+  assert.strictEqual(KR.shouldSkipSponsored({ ...base, alreadySkipped: true }), false);
+});
+
+test('new skipSponsored settings default to off', () => {
+  const merged = KR.mergeSettings(KR.DEFAULTS, { youtube: { shorts: true } });
+  assert.strictEqual(merged.youtube.skipSponsored, false);
+  assert.strictEqual(merged.instagram.skipSponsored, false);
+  assert.strictEqual(merged.facebook.skipSponsored, false);
+});
+
 test('isTypingTarget recognises editable elements', () => {
   assert.strictEqual(KR.isTypingTarget({ tagName: 'INPUT' }), true);
   assert.strictEqual(KR.isTypingTarget({ tagName: 'TEXTAREA' }), true);

@@ -109,13 +109,22 @@
   KR.loadSettings().then(() => {
     setInterval(tick, 400);
 
+    const nextShort = () => {
+      if (!KR.clickFirst(SHORTS_NEXT)) KR.pressKey('ArrowDown');
+    };
+
     // 3. Shorts loop forever, so advance when one finishes.
     KR.watchVideoEnd({
       isActivePage: () => KR.settings.youtube.shorts && isShortsPage(),
       onEnd: () => {
         if (document.querySelector(AD_PLAYING)) return;
-        if (!KR.clickFirst(SHORTS_NEXT)) KR.pressKey('ArrowDown');
+        nextShort();
       },
+    });
+
+    // 4. Move past sponsored Shorts after 5 seconds (opt-in).
+    KR.watchSponsored({
+      site: 'youtube', isPage: isShortsPage, scopeSel: 'ytd-reel-video-renderer', likeSel: LIKE, advance: nextShort,
     });
 
     KR.mountControls({ site: 'youtube', feature: 'shorts', isPage: isShortsPage, likeSel: LIKE, commentSel: COMMENT });

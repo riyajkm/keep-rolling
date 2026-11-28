@@ -2,9 +2,9 @@
 // Loaded first; site scripts use globalThis.KR.
 (function () {
   const DEFAULTS = {
-    youtube: { skipAds: true, autoplay: true, shorts: true, keepWatching: true },
-    instagram: { reels: true },
-    facebook: { reels: true },
+    youtube: { skipAds: true, autoplay: true, shorts: true, keepWatching: true, skipSponsored: false },
+    instagram: { reels: true, skipSponsored: false },
+    facebook: { reels: true, skipSponsored: false },
     delayMs: 1000,
     speed: 1, // playback speed for Shorts/Reels: 1, 1.25, 1.5 or 2
     stopAfter: { videos: 0, minutes: 0 }, // 0 = no limit
@@ -43,6 +43,18 @@
     if (videos > 0 && session.count >= videos) return true;
     if (minutes > 0 && session.startedAt != null && now - session.startedAt >= minutes * 60000) return true;
     return false;
+  }
+
+  const SPONSORED_WAIT_S = 5;
+
+  // The site's own ad label: exactly "Sponsored" (English only for now).
+  function isSponsoredLabel(text) {
+    return typeof text === 'string' && /^\s*sponsored\s*$/i.test(text);
+  }
+
+  // Move past a sponsored clip once it has played SPONSORED_WAIT_S seconds, once per clip.
+  function shouldSkipSponsored({ enabled, sponsored, currentTime, paused, alreadySkipped }) {
+    return Boolean(enabled && sponsored && !paused && !alreadySkipped && currentTime >= SPONSORED_WAIT_S);
   }
 
   function isNearEnd(currentTime, duration, paused) {
@@ -156,6 +168,7 @@
 
   const KR = {
     DEFAULTS, mergeSettings, isLoopRestart, evaluateTick, limitReached, isTypingTarget,
+    isSponsoredLabel, shouldSkipSponsored,
     isClickable, findActiveVideo, scrollToNext, pressKey, clickFirst,
     settings: mergeSettings(DEFAULTS, undefined),
   };
@@ -252,6 +265,66 @@
       state.set(v, next);
       if (fire) KR.scheduleAdvance(v, onEnd, isActivePage);
     }, POLL_MS);
+  };
+
+  // ---------- Sponsored clips ----------
+
+  // The container of the playing clip: the site's own clip element if given, otherwise the
+  // nearest ancestor of the video that also holds the Like control.
+  KR.findReelScope = function (video, { scopeSel, likeSel }) {
+    if (scopeSel) {
+      const own = video.closest(scopeSel);
+      if (own) return own;
+    }
+    let node = video;
+    for (let i = 0; i < 25 && node; i++, node = node.parentElement) {
+      if (likeSel && node.querySelector(likeSel)) return node;
+    }
+    return null;
+  };
+
+  // True when the clip shows a visible "Sponsored" label next to the video
+  // (not one belonging to the clip above or below).
+  KR.isSponsoredClip = function (video, scope) {
+    const vr = video.getBoundingClientRect();
+    const beside = (el) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && r.bottom > vr.top - 10 && r.top < vr.bottom + 120;
+    };
+    for (const el of scope.querySelectorAll('[aria-label]')) {
+      if (isSponsoredLabel(el.getAttribute('aria-label')) && beside(el)) return true;
+    }
+    for (const el of scope.querySelectorAll('span, a, div, p, badge-shape, ad-badge-view-model')) {
+      // Compare only the element's own text, so a whole caption mentioning it doesn't count.
+      if (el.childElementCount > 1) continue;
+      if (isSponsoredLabel(el.textContent) && beside(el) && isClickable(el)) return true;
+    }
+    return false;
+  };
+
+  // Moves past sponsored clips after they've played SPONSORED_WAIT_S seconds.
+  KR.watchSponsored = function ({ site, isPage, scopeSel, likeSel, advance }) {
+    const skipped = new WeakMap(); // video -> src we already skipped
+    setInterval(() => {
+      if (document.hidden || !isPage() || !KR.settings[site].skipSponsored) return;
+      const video = findActiveVideo();
+      if (!video || !isFinite(video.duration)) return;
+      if (isTypingTarget(document.activeElement)) return;
+      const scope = KR.findReelScope(video, { scopeSel, likeSel });
+      if (!scope) return;
+      const sponsored = KR.isSponsoredClip(video, scope);
+      const go = shouldSkipSponsored({
+        enabled: true,
+        sponsored,
+        currentTime: video.currentTime,
+        paused: video.paused,
+        alreadySkipped: skipped.get(video) === video.currentSrc,
+      });
+      if (!go) return;
+      skipped.set(video, video.currentSrc);
+      console.info('[Keep Rolling] moving past a sponsored clip');
+      advance(video);
+    }, 500);
   };
 
   globalThis.KR = KR;

@@ -61,5 +61,11 @@ keep-rolling/
 - **Instagram:** advance with "Navigate to next Reel"; only the `/reels/` feed.
 - Learned from the user's AutoScroll for YouTube Shorts 2.4 (near-end trigger, speed); no code copied.
 
+## Skip sponsored clips (v0.5.0)
+- **What:** on YouTube Shorts, Instagram Reels and Facebook Reels, when the playing clip carries the site's visible "Sponsored" label, move to the next clip once it has played **5 seconds** (user's choice: closest to how YouTube's Skip works). Shorter clips just end normally.
+- **Detection:** the scope is the playing clip's container (YouTube `ytd-reel-video-renderer`; otherwise the nearest ancestor of the video holding the Like control). Inside it, a visible element whose own text is exactly "Sponsored" (case-insensitive), or an aria-label of "Sponsored", positioned alongside the video. English only for now.
+- **Guards:** same as auto-next (paused, typing, hidden tab). One skip per clip. Not counted toward stop-after.
+- **Settings:** `youtube.skipSponsored`, `instagram.skipSponsored`, `facebook.skipSponsored`, **default off** (public repo; users opt in). Independent of the Auto toggle.
+
 ## Testing
 Manual verification in the user's Chrome via browser tools on each site: Shorts advance, YouTube ad skip, Instagram Reels, Facebook Reels, and the guards (typing, paused).
