@@ -75,9 +75,10 @@
       : { src: sample.src, duration: sample.duration, lastTime: null, endedHandled: false, lastFired: prev ? prev.lastFired : 0 };
     const looped = isLoopRestart(s.lastTime, sample.currentTime, sample.duration);
     const ended = sample.ended && !s.endedHandled;
-    const nearEnd = !sample.ended && isNearEnd(sample.currentTime, sample.duration, sample.paused);
+    const nearEnd = !sample.ended && !s.skipNearEnd && isNearEnd(sample.currentTime, sample.duration, sample.paused);
     s.lastTime = sample.currentTime;
     if (!sample.ended) s.endedHandled = false;
+    if (sample.currentTime < sample.duration - 1) s.skipNearEnd = false; // a new pass through the clip
     let fire = false;
     if ((nearEnd || looped || ended) && now - s.lastFired > COOLDOWN_MS) {
       fire = true;
@@ -85,6 +86,12 @@
       if (sample.ended) s.endedHandled = true;
     }
     return { state: s, fire };
+  }
+
+  // A fired advance was called off. Lift the cooldown so the clip's real end or replay can
+  // try again, but don't hold it again in the near-end window of this same pass.
+  function markStayed(state) {
+    return state ? { ...state, lastFired: 0, skipNearEnd: true } : state;
   }
 
   function isTypingTarget(el) {
@@ -186,7 +193,7 @@
   // ---------- Settings ----------
 
   const KR = {
-    DEFAULTS, mergeSettings, isLoopRestart, evaluateTick, limitReached, isTypingTarget,
+    DEFAULTS, mergeSettings, isLoopRestart, evaluateTick, markStayed, limitReached, isTypingTarget,
     isSponsoredLabel, shouldSkipSponsored,
     isClickable, findActiveVideo, mostVisible, scrollToNext, pressKey, clickFirst,
     settings: mergeSettings(DEFAULTS, undefined),
@@ -236,8 +243,11 @@
   const held = new WeakSet();
 
   // Waits the user's delay, then re-checks that nothing changed before advancing.
-  KR.scheduleAdvance = function (video, advanceFn, isActivePage) {
+  // onStay() runs when the advance is called off but the clip is still on screen, so its
+  // real end or replay can try again. Every call-off is logged with the reason.
+  KR.scheduleAdvance = function (video, advanceFn, isActivePage, onStay) {
     const src = video.currentSrc;
+    const skip = (reason) => console.info(`[Keep Rolling] not advancing: ${reason}`);
     const delay = Math.max(0, Number(KR.settings.delayMs) || 0);
     if (delay > 0 && !video.paused && !video.ended) {
       held.add(video);
@@ -246,15 +256,20 @@
     setTimeout(() => {
       const wasHeld = held.has(video);
       held.delete(video);
-      const stay = () => { if (wasHeld && video.paused && video.isConnected) video.play().catch(() => {}); };
+      const stay = (reason) => {
+        skip(reason);
+        if (wasHeld && video.paused && video.isConnected) video.play().catch(() => {});
+        if (onStay) onStay();
+      };
 
-      if (!video.isConnected || video.currentSrc !== src) return; // user already moved on
-      if (wasHeld && !video.paused) return; // user pressed play during the wait: keep watching
-      if (!wasHeld && video.paused && !video.ended) return; // user paused during the delay
-      if (document.hidden || (isActivePage && !isActivePage()) ||
-          isTypingTarget(document.activeElement) || findActiveVideo() !== video) {
-        return stay();
-      }
+      if (!video.isConnected || video.currentSrc !== src) return skip('already on another clip');
+      // Pressed play during the wait (by you or by the site): keep watching, retry at the end.
+      if (wasHeld && !video.paused) return stay('video was resumed during the pause');
+      if (!wasHeld && video.paused && !video.ended) return skip('video was paused');
+      if (document.hidden) return stay('tab is hidden (background tab, minimized, or window covered)');
+      if (isActivePage && !isActivePage()) return stay('not on a Shorts/Reels page, or turned off');
+      if (isTypingTarget(document.activeElement)) return stay('you are typing');
+      if (findActiveVideo() !== video) return stay('another video is now the main one on screen');
       // Stop-after limit: finish here, leave the video paused on its last frame.
       if (limitReached(KR.session, KR.settings.stopAfter, Date.now())) {
         KR.session.stopped = true;
@@ -273,7 +288,13 @@
   // Polls the active video; calls onEnd(video) once when it ends or loops.
   // isActivePage() returns true only when this page and feature should run.
   KR.watchVideoEnd = function ({ isActivePage, onEnd }) {
+    let hiddenLogged = false;
     setInterval(() => {
+      if (document.hidden && isActivePage() && !hiddenLogged) {
+        hiddenLogged = true;
+        console.info('[Keep Rolling] tab hidden: auto-next waits until it is visible (background tab, minimized, or window covered)');
+      }
+      if (!document.hidden) hiddenLogged = false;
       if (document.hidden || !isActivePage() || KR.session.stopped) return;
       const v = findActiveVideo();
       if (!v || !isFinite(v.duration)) return;
@@ -282,7 +303,7 @@
       const sample = { src: v.currentSrc, duration: v.duration, currentTime: v.currentTime, ended: v.ended, paused: v.paused };
       const { state: next, fire } = evaluateTick(state.get(v), sample, Date.now());
       state.set(v, next);
-      if (fire) KR.scheduleAdvance(v, onEnd, isActivePage);
+      if (fire) KR.scheduleAdvance(v, onEnd, isActivePage, () => state.set(v, markStayed(state.get(v))));
     }, POLL_MS);
   };
 

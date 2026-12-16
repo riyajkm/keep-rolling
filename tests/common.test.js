@@ -57,6 +57,36 @@ test('evaluateTick fires just before the end, and the loop right after does not 
   assert.strictEqual(r.fire, false);
 });
 
+// A planned advance that was called off (tab hidden, another video on screen, the site
+// resumed playback) must not swallow the clip's real end or replay. Seen on Facebook Reels:
+// the end came within the cooldown, so the reel replayed in full before moving on.
+test('after a called-off advance, the real end still fires', () => {
+  let r = KR.evaluateTick(undefined, { src: '', duration: 15, currentTime: 14.8, ended: false, paused: false }, 10000);
+  assert.strictEqual(r.fire, true);
+  const stayed = KR.markStayed(r.state);
+  // Resumed for the last moment: no new hold while still in the near-end window.
+  r = KR.evaluateTick(stayed, { src: '', duration: 15, currentTime: 14.9, ended: false, paused: false }, 11100);
+  assert.strictEqual(r.fire, false);
+  r = KR.evaluateTick(r.state, { src: '', duration: 15, currentTime: 15, ended: true, paused: true }, 11400);
+  assert.strictEqual(r.fire, true);
+});
+
+test('after a called-off advance, a replay still fires', () => {
+  let r = KR.evaluateTick(undefined, { src: '', duration: 15, currentTime: 14.8, ended: false, paused: false }, 10000);
+  const stayed = KR.markStayed(r.state);
+  r = KR.evaluateTick(stayed, { src: '', duration: 15, currentTime: 14.95, ended: false, paused: false }, 11100);
+  r = KR.evaluateTick(r.state, { src: '', duration: 15, currentTime: 0.2, ended: false, paused: false }, 11400);
+  assert.strictEqual(r.fire, true);
+});
+
+test('after a called-off advance, the next pass near the end fires normally', () => {
+  let r = KR.evaluateTick(undefined, { src: '', duration: 15, currentTime: 14.8, ended: false, paused: false }, 10000);
+  r = { state: KR.markStayed(r.state) };
+  r = KR.evaluateTick(r.state, { src: '', duration: 15, currentTime: 5, ended: false, paused: false }, 11000); // user seeked back
+  r = KR.evaluateTick(r.state, { src: '', duration: 15, currentTime: 14.8, ended: false, paused: false }, 21000);
+  assert.strictEqual(r.fire, true);
+});
+
 test('evaluateTick does not fire when paused near the end', () => {
   const r = KR.evaluateTick(undefined, { src: 'a', duration: 15, currentTime: 14.8, ended: false, paused: true }, 10000);
   assert.strictEqual(r.fire, false);
