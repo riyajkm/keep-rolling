@@ -87,10 +87,11 @@
   function tick() {
     const s = KR.settings.youtube;
 
-    if (s.keepWatching && !document.hidden) answerIdlePrompt();
+    const canClick = KR.canTrustedClick();
+    if (canClick && s.keepWatching && !document.hidden) answerIdlePrompt();
 
     // 1. Click Skip once it's shown and clickable. The ad itself is never blocked or muted.
-    if (s.skipAds && document.querySelector(AD_PLAYING) && !document.hidden) {
+    if (canClick && s.skipAds && document.querySelector(AD_PLAYING) && !document.hidden) {
       clickSkip();
     }
 

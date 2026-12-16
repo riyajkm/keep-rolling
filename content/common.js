@@ -197,6 +197,13 @@
     isSponsoredLabel, shouldSkipSponsored,
     isClickable, findActiveVideo, mostVisible, scrollToNext, pressKey, clickFirst,
     settings: mergeSettings(DEFAULTS, undefined),
+    // Real clicks (ad Skip, "Continue watching?") need the debugger permission.
+    // The Chrome Web Store build leaves it out, so those features switch off there.
+    canTrustedClick() {
+      try {
+        return (globalThis.chrome.runtime.getManifest().permissions || []).includes('debugger');
+      } catch (e) { return false; }
+    },
   };
 
   const settingsListeners = [];

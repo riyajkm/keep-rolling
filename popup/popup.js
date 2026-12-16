@@ -29,6 +29,11 @@
       savedTimer = setTimeout(() => { savedEl.textContent = ''; }, 1200);
     };
 
+    // Features that need a permission this build doesn't have (store build: no debugger).
+    if (!KR.canTrustedClick()) {
+      for (const row of document.querySelectorAll('[data-needs="debugger"]')) row.remove();
+    }
+
     // Switches
     for (const box of document.querySelectorAll('input[data-path]')) {
       box.checked = Boolean(getPath(settings, box.dataset.path));

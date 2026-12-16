@@ -9,6 +9,7 @@ function send(target, method, params) {
 }
 
 async function trustedClick(tabId, x, y) {
+  if (!chrome.debugger) return { ok: false, reason: 'no debugger permission (store build)' };
   if (busy.has(tabId)) return { ok: false, reason: 'busy' };
   busy.add(tabId);
   const target = { tabId };
