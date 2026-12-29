@@ -227,3 +227,12 @@ test('sponsored wait: random is picked once per clip, and again for the next one
   assert.notStrictEqual(second, first);
   assert.strictEqual(pick('b', 3), 3); // changing the setting applies straight away
 });
+
+test('canBoost leaves alone videos that Chrome would silence', () => {
+  const origin = 'https://www.instagram.com';
+  assert.strictEqual(KR.canBoost({ src: 'blob:https://www.instagram.com/1', crossOrigin: null, origin }), true);
+  assert.strictEqual(KR.canBoost({ src: '', crossOrigin: null, origin }), true);
+  assert.strictEqual(KR.canBoost({ src: 'https://www.instagram.com/a.mp4', crossOrigin: null, origin }), true);
+  assert.strictEqual(KR.canBoost({ src: 'https://cdn.example.com/a.mp4', crossOrigin: null, origin }), false);
+  assert.strictEqual(KR.canBoost({ src: 'https://cdn.example.com/a.mp4', crossOrigin: 'anonymous', origin }), true);
+});

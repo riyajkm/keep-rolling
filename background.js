@@ -34,6 +34,12 @@ async function trustedClick(tabId, x, y) {
   }
 }
 
+// A boost is for now, not for tomorrow: go back to 100% when Chrome starts.
+chrome.runtime.onStartup.addListener(async () => {
+  const { settings } = await chrome.storage.local.get('settings');
+  if (settings && settings.volume > 100) await chrome.storage.local.set({ settings: { ...settings, volume: 100 } });
+});
+
 // Keyboard shortcuts (set in manifest "commands"; change them at chrome://extensions/shortcuts).
 chrome.commands.onCommand.addListener((command, tab) => {
   if (tab && tab.id != null) {

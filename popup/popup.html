@@ -29,6 +29,8 @@
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9.500 7V4.500h5V7M7 7l.8 12.500h8.400L17 7"/></symbol>
     <symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 10v4h3.500l6 4V6l-6 4zM17 9.500a4 4 0 0 1 0 5"/></symbol>
     <symbol id="i-float" viewBox="0 0 24 24"><path d="M20 11V6.500A1.500 1.500 0 0 0 18.500 5h-13A1.500 1.500 0 0 0 4 6.500v10A1.500 1.500 0 0 0 5.500 18H10M13 14h7v5h-7z"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M6 5v6M6 15v4M12 5v2M12 11v8M18 5v8M18 17v2"/><circle cx="6" cy="13" r="2"/><circle cx="12" cy="9" r="2"/><circle cx="18" cy="15" r="2"/></symbol>
     <symbol id="i-next" viewBox="0 0 24 24"><path d="M9.500 6l6 6-6 6"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.500 6l-6 6 6 6"/></symbol>
   </svg>
@@ -84,6 +86,18 @@
           <output aria-live="polite"></output>
           <button type="button" class="round" data-step="1" aria-label="Faster"><svg><use href="#i-plus"/></svg></button>
         </div>
+        <div class="row tall stepper" role="group" aria-label="Volume" data-path="volume" data-steps="100,150,200,300,400,500,600" data-suffix="%"><svg><use href="#i-volume"/></svg><span>Volume</span>
+          <button type="button" class="round" data-step="-1" aria-label="Quieter"><svg><use href="#i-minus"/></svg></button>
+          <output aria-live="polite"></output>
+          <button type="button" class="round" data-step="1" aria-label="Louder"><svg><use href="#i-plus"/></svg></button>
+        </div>
+        <label class="row"><svg><use href="#i-sound"/></svg><span>Sound</span>
+          <select data-path="sound" data-type="text">
+            <option value="normal">Normal</option>
+            <option value="voice">Clearer voices</option>
+            <option value="bass">More bass</option>
+          </select>
+        </label>
       </div>
       <div class="group">
         <label class="row"><svg><use href="#i-pause"/></svg><span>Pause before the next one</span>

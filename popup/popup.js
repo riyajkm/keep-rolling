@@ -77,7 +77,8 @@
 
     for (const el of controls) {
       el.addEventListener('change', () => {
-        setPath(settings, el.dataset.path, el.type === 'checkbox' ? el.checked : Number(el.value));
+        setPath(settings, el.dataset.path, el.type === 'checkbox' ? el.checked
+          : el.dataset.type === 'text' ? el.value : Number(el.value));
         save();
       });
     }

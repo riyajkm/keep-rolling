@@ -8,6 +8,8 @@
     delayMs: 1000,
     sponsoredWait: 5, // seconds before moving past a sponsored clip: 1 to 5, or 0 = random under 5
     speed: 1, // playback speed for Shorts/Reels: 1, 1.25, 1.5 or 2
+    volume: 100, // percent, 100 to 600
+    sound: 'normal', // 'normal', 'voice' or 'bass'
     stopAfter: { videos: 0, minutes: 0 }, // 0 = no limit
     breaks: { clips: 0, minutes: 0 }, // show the break card after this many; 0 = off
   };
@@ -77,6 +79,14 @@
   // Move past a sponsored clip once it has played for `wait` seconds, once per clip.
   function shouldSkipSponsored({ enabled, sponsored, currentTime, paused, alreadySkipped, wait = SPONSORED_WAIT_S }) {
     return Boolean(enabled && sponsored && !paused && !alreadySkipped && currentTime >= wait);
+  }
+
+  // Whether a video's sound may be sent through the volume booster. Chrome permanently silences
+  // a rerouted video whose file comes from another domain without permission (CORS), so those
+  // are left alone. src is empty when the site plays from an in-page source (Facebook).
+  function canBoost({ src, crossOrigin, origin }) {
+    if (!src || src.startsWith('blob:') || src.startsWith('data:') || crossOrigin != null) return true;
+    try { return new URL(src).origin === origin; } catch (e) { return false; }
   }
 
   function isNearEnd(currentTime, duration, paused) {
@@ -211,7 +221,7 @@
 
   const KR = {
     DEFAULTS, mergeSettings, isLoopRestart, evaluateTick, markStayed, limitReached, isTypingTarget,
-    isSponsoredLabel, shouldSkipSponsored, sponsoredWaitPicker,
+    isSponsoredLabel, shouldSkipSponsored, sponsoredWaitPicker, canBoost,
     isClickable, findActiveVideo, mostVisible, scrollToNext, pressKey, clickFirst,
     settings: mergeSettings(DEFAULTS, undefined),
     // Real clicks (ad Skip, "Continue watching?") need the debugger permission.

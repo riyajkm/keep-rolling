@@ -13,6 +13,7 @@ Riyaj Kafardeen, Sri Lankan solo builder. Reels series "Tamil Tech" in Sri Lanka
 ## Positioning
 - The pain: you watch Reels on the PC while eating, working or lying back, and every clip loops until you reach for the mouse.
 - The promise: it keeps rolling by itself; you set how long, it stops itself.
+- Second pain (from v0.6.0): losing track of time while scrolling. Breaks and watch history show the numbers and offer a way out. Never claim it cures or treats addiction, and don't quote study results as if they were about Keep Rolling.
 - Proof points (verified): auto-next on all three sites; speed buttons; stop-after; sponsored-Shorts swipe confirmed on real YouTube sponsored Shorts. Facebook/Instagram sponsored swipe is only tested with a test label: never claim it as proven.
 - Built with Claude, as one of Riyaj's "I built it" reels (series ep. 9).
 
