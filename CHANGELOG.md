@@ -2,6 +2,11 @@
 
 Versions follow [semantic versioning](https://semver.org): new features raise the middle number, fixes raise the last one.
 
+## 0.7.0 (2026-12-29)
+- Floating player: a **Float** button on Shorts and Reels, or Alt+Shift+P on any video on the three sites.
+- While a video floats, auto-next keeps going in the background and the window follows to the next clip. Breaks still apply.
+- Fixed: button labels were invisible on YouTube's light Shorts page.
+
 ## 0.6.0 (2026-12-29)
 - Watch history: clips and time per site, today and for the last 7 days. Kept on this device only.
 - Breaks: after the number of clips or minutes you choose, a full-screen card shows what you've watched, with **Close this tab** and **Keep watching** after a short wait. Off by default.

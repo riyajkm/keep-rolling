@@ -59,6 +59,7 @@ h2 { display: flex; align-items: center; margin: 0; height: 30px; font-size: 13p
 .hint { font-weight: 400; color: var(--muted); }
 h2 .hint { margin-left: auto; padding-right: 14px; font-size: 12px; }
 .row .hint { margin-left: 6px; }
+.row > .hint.keep { flex: none; }
 
 /* Sub-pages, opened from rows with an arrow */
 [hidden] { display: none !important; }

@@ -260,6 +260,9 @@
   KR.refreshControls = () => {}; // replaced by ui.js
   KR.takeBreakIfDue = () => false; // replaced by watch.js
   KR.isOnBreak = () => false; // replaced by watch.js
+  KR.toast = () => {}; // replaced by ui.js
+  // Nobody is watching: the tab is hidden and the video isn't floating.
+  KR.isUnwatched = () => document.hidden && !document.pictureInPictureElement;
   // resumedSrc: the clip already counted when the last session stopped, so it isn't counted twice.
   KR.resetSession = function (resumedSrc) {
     KR.session = { count: 0, startedAt: null, stopped: false, resumedSrc };
@@ -293,7 +296,7 @@
       // Pressed play during the wait (by you or by the site): keep watching, retry at the end.
       if (wasHeld && !video.paused) return stay('video was resumed during the pause');
       if (!wasHeld && video.paused && !video.ended) return skip('video was paused');
-      if (document.hidden) return stay('tab is hidden (background tab, minimized, or window covered)');
+      if (KR.isUnwatched()) return stay('tab is hidden (background tab, minimized, or window covered)');
       if (isActivePage && !isActivePage()) return stay('not on a Shorts/Reels page, or turned off');
       if (isTypingTarget(document.activeElement)) return stay('you are typing');
       if (findActiveVideo() !== video) return stay('another video is now the main one on screen');
@@ -320,12 +323,12 @@
   KR.watchVideoEnd = function ({ isActivePage, onEnd }) {
     let hiddenLogged = false;
     setInterval(() => {
-      if (document.hidden && isActivePage() && !hiddenLogged) {
+      if (KR.isUnwatched() && isActivePage() && !hiddenLogged) {
         hiddenLogged = true;
         console.info('[Keep Rolling] tab hidden: auto-next waits until it is visible (background tab, minimized, or window covered)');
       }
-      if (!document.hidden) hiddenLogged = false;
-      if (document.hidden || !isActivePage() || KR.session.stopped || KR.isOnBreak()) return;
+      if (!KR.isUnwatched()) hiddenLogged = false;
+      if (KR.isUnwatched() || !isActivePage() || KR.session.stopped || KR.isOnBreak()) return;
       const v = findActiveVideo();
       if (!v || !isFinite(v.duration)) return;
       if (KR.session.startedAt == null && !v.paused) KR.session.startedAt = Date.now();

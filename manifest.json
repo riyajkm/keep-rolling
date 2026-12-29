@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Keep Rolling",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "commands": {
     "toggle-auto": {
       "suggested_key": { "default": "Alt+Shift+A" },
@@ -25,17 +25,17 @@
   "content_scripts": [
     {
       "matches": ["https://www.youtube.com/*"],
-      "js": ["content/usage.js", "content/common.js", "content/ui.js", "content/watch.js", "content/youtube.js"],
+      "js": ["content/usage.js", "content/common.js", "content/ui.js", "content/watch.js", "content/media.js", "content/youtube.js"],
       "run_at": "document_idle"
     },
     {
       "matches": ["https://www.instagram.com/*"],
-      "js": ["content/usage.js", "content/common.js", "content/ui.js", "content/watch.js", "content/instagram.js"],
+      "js": ["content/usage.js", "content/common.js", "content/ui.js", "content/watch.js", "content/media.js", "content/instagram.js"],
       "run_at": "document_idle"
     },
     {
       "matches": ["https://www.facebook.com/*", "https://web.facebook.com/*"],
-      "js": ["content/usage.js", "content/common.js", "content/ui.js", "content/watch.js", "content/facebook.js"],
+      "js": ["content/usage.js", "content/common.js", "content/ui.js", "content/watch.js", "content/media.js", "content/facebook.js"],
       "run_at": "document_idle"
     }
   ]

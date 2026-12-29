@@ -1,4 +1,4 @@
-// Keep Rolling — on-video controls (Auto on/off + speed), styled per site.
+// Keep Rolling — on-video controls (Auto on/off, speed, float), styled per site.
 // Inserted at the top of the site's own action column (Like / Comment / Share).
 // If that column can't be found, a small floating pill is pinned to the video instead.
 (function () {
@@ -10,6 +10,7 @@
   const ICONS = {
     auto: ['M6 5l6 6 6-6', 'M6 12l6 6 6-6'],
     speed: ['M4.6 17.5a9 9 0 1 1 14.8 0', 'M12 14l4.5-4.5', 'M12 14.01v-.01'],
+    float: ['M20 11V6.5A1.5 1.5 0 0 0 18.5 5h-13A1.5 1.5 0 0 0 4 6.5v10A1.5 1.5 0 0 0 5.5 18H10', 'M13 14h7v5h-7z'],
     slash: ['M4 4l16 16'],
   };
 
@@ -43,13 +44,14 @@
   .kr-label { text-align: center; white-space: nowrap; }
   .kr-item:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 8px; }
 
-  /* YouTube Shorts: 48px translucent circle, Roboto label below */
+  /* YouTube Shorts: 48px circle, Roboto label below, in the colour of YouTube's own
+     Like label (--kr-ink), which changes with its light and dark themes */
   .kr-yt .kr-item { padding-bottom: 8px; }
-  .kr-yt .kr-icon { width: 48px; height: 48px; border-radius: 50%; color: #fff;
-    background: rgba(0,0,0,.3); transition: background-color .15s, color .15s; }
-  .kr-yt .kr-item:hover .kr-icon { background: rgba(0,0,0,.5); }
-  .kr-yt .kr-item.kr-on .kr-icon { background: #f1f1f1; color: #0f0f0f; }
-  .kr-yt .kr-label { margin-top: 4px; font: 12px/18px Roboto, Arial, sans-serif; color: #fff; }
+  .kr-yt .kr-icon { width: 48px; height: 48px; border-radius: 50%; color: var(--kr-ink, #fff);
+    background: color-mix(in srgb, var(--kr-ink, #fff) 10%, transparent); transition: background-color .15s, color .15s; }
+  .kr-yt .kr-item:hover .kr-icon { background: color-mix(in srgb, var(--kr-ink, #fff) 20%, transparent); }
+  .kr-yt .kr-item.kr-on .kr-icon { background: var(--kr-ink, #f1f1f1); color: var(--kr-paper, #0f0f0f); }
+  .kr-yt .kr-label { margin-top: 4px; font: 12px/18px Roboto, Arial, sans-serif; color: var(--kr-ink, #fff); }
 
   /* Instagram Reels: bare outline icons, system-font label */
   .kr-ig .kr-item { padding: 8px 8px 0; margin-bottom: 12px; color: #f5f5f5; }
@@ -73,6 +75,11 @@
     background: rgba(0,0,0,.72); color: #fff;
     font: 500 13px/20px Roboto, "Segoe UI", system-ui, sans-serif;
     font-variant-numeric: tabular-nums; pointer-events: auto;
+  }
+  .kr-toast {
+    position: fixed; z-index: 2147483000; left: 50%; bottom: 32px; transform: translateX(-50%);
+    padding: 10px 18px; border-radius: 12px; background: #11292e; color: #cde7ed;
+    font: 500 13px/20px Roboto, "Segoe UI", system-ui, sans-serif; pointer-events: none;
   }
   .kr-ad-pill button {
     all: unset; cursor: pointer; padding: 2px 12px; border-radius: 999px;
@@ -156,6 +163,23 @@
     },
   };
 
+  // Short message at the bottom of the page.
+  let toastEl = null;
+  let toastTimer = 0;
+  KR.toast = function (text) {
+    ensureStyle();
+    if (!toastEl || !toastEl.isConnected) {
+      toastEl = document.createElement('div');
+      toastEl.className = 'kr-toast';
+      toastEl.setAttribute('role', 'status');
+      document.body.appendChild(toastEl);
+    }
+    toastEl.textContent = text;
+    toastEl.style.display = '';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toastEl.style.display = 'none'; }, 3500);
+  };
+
   /**
    * site:        'youtube' | 'instagram' | 'facebook'
    * feature:     settings key under the site that Auto toggles ('shorts' or 'reels')
@@ -170,7 +194,7 @@
     function render(root) {
       const on = Boolean(KR.settings[site][feature]);
       const speed = Number(KR.settings.speed) || 1;
-      const [autoBtn, speedBtn] = root.children;
+      const [autoBtn, speedBtn, floatBtn] = root.children;
 
       const done = on && KR.session.stopped;
       const running = on && !done;
@@ -196,6 +220,14 @@
       speedBtn.title = 'Playback speed (click to change)';
       speedBtn.firstChild.replaceChildren(icon(ICONS.speed, false));
       speedBtn.lastChild.textContent = speedLabel(speed);
+
+      const floating = Boolean(document.pictureInPictureElement);
+      floatBtn.classList.toggle('kr-on', floating);
+      floatBtn.setAttribute('aria-pressed', String(floating));
+      floatBtn.setAttribute('aria-label', 'Keep Rolling: floating player');
+      floatBtn.title = floating ? 'Put the video back (Alt+Shift+P)' : 'Float this video (Alt+Shift+P)';
+      floatBtn.firstChild.replaceChildren(icon(ICONS.float, false));
+      floatBtn.lastChild.textContent = 'Float';
     }
 
     // Auto button / Alt+Shift+A. After the limit is hit, it starts a fresh session instead.
@@ -222,10 +254,23 @@
     function build() {
       const root = document.createElement('div');
       root.className = `kr-controls ${themeClass}`;
-      root.append(makeItem(toggleAuto), makeItem(cycleSpeed));
+      root.append(makeItem(toggleAuto), makeItem(cycleSpeed), makeItem(() => KR.toggleFloat()));
       shield(root);
       render(root);
       return root;
+    }
+
+    // Copy the colour of the site's own Like label, and pick a readable colour to go on top of it.
+    function matchInk(root, column) {
+      const like = column.querySelector(likeSel);
+      const text = like && document.createTreeWalker(like, NodeFilter.SHOW_TEXT, (n) => (
+        n.nodeValue.trim() && !n.parentElement.closest('style, script') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP)).nextNode();
+      const ink = text ? getComputedStyle(text.parentElement).color : '';
+      const rgb = (ink.match(/[\d.]+/g) || []).map(Number);
+      if (!ink.startsWith('rgb') || rgb.length < 3) return;
+      const light = rgb[0] * 0.3 + rgb[1] * 0.6 + rgb[2] * 0.1 > 128;
+      root.style.setProperty('--kr-ink', ink);
+      root.style.setProperty('--kr-paper', light ? '#0f0f0f' : '#ffffff');
     }
 
     function findColumn(video) {
@@ -257,7 +302,12 @@
       const column = findColumn(video);
       if (column) {
         if (floating) floating.style.display = 'none';
-        if (!column.querySelector(':scope > .kr-controls')) column.prepend(build());
+        let root = column.querySelector(':scope > .kr-controls');
+        if (!root) {
+          root = build();
+          column.prepend(root);
+        }
+        if (site === 'youtube') matchInk(root, column);
         return;
       }
 

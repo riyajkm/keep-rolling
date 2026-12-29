@@ -201,7 +201,7 @@
         pauseAll();
         return;
       }
-      if (document.hidden) return;
+      if (KR.isUnwatched()) return;
 
       const playing = [...document.querySelectorAll('video')].some((v) => !v.paused && !v.ended);
       if (playing || now - lastInput < IDLE_MS) {
