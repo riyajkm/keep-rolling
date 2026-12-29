@@ -103,15 +103,9 @@
 
   const formatClips = (n) => `${n} ${n === 1 ? 'clip' : 'clips'}`;
 
-  // Sites reuse one player for several clips, and Facebook gives its clips no source address,
-  // so compare the player, the source and the length together.
-  function isSameClip(a, b) {
-    return Boolean(a && b && a.el === b.el && a.src === b.src && Math.abs(a.duration - b.duration) <= 1);
-  }
-
   const KRUsage = {
     SITES, dayName, addUsage, endRun, currentRun, breakDue, breakWait, summary, lastDays,
-    formatTime, formatClips, isSameClip,
+    formatTime, formatClips,
   };
   globalThis.KRUsage = KRUsage;
   if (typeof module !== 'undefined' && module.exports) module.exports = KRUsage;

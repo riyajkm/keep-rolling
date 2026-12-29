@@ -62,12 +62,20 @@
     return /^(sponsored|ad)(\s*[·•|:\-–]\s*.*)?$/i.test(t);
   }
 
+  // Sites reuse one player for several clips, and Facebook gives its clips no source address,
+  // so compare the player, the source and the length together.
+  function isSameClip(a, b) {
+    return Boolean(a && b && a.el === b.el && a.src === b.src && Math.abs(a.duration - b.duration) <= 1);
+  }
+
+  const clipOf = (video) => ({ el: video, src: video.currentSrc, duration: video.duration });
+
   // Returns pick(clip, setting): the seconds to wait on this clip. Random (0) gives 1 to 4.5,
   // so it stays under 5 even with polling lag. Chosen once per clip so its countdown doesn't jump around.
   function sponsoredWaitPicker(random = Math.random) {
     let last = {};
     return (clip, setting) => {
-      if (last.clip !== clip || last.setting !== setting) {
+      if ((last.clip !== clip && !isSameClip(last.clip, clip)) || last.setting !== setting) {
         const seconds = Number(setting);
         const wait = seconds === 0 ? 1 + random() * 3.5 : Math.min(SPONSORED_WAIT_S, Math.max(1, seconds || SPONSORED_WAIT_S));
         last = { clip, setting, wait };
@@ -221,7 +229,7 @@
 
   const KR = {
     DEFAULTS, mergeSettings, isLoopRestart, evaluateTick, markStayed, limitReached, isTypingTarget,
-    isSponsoredLabel, shouldSkipSponsored, sponsoredWaitPicker, canBoost,
+    isSponsoredLabel, shouldSkipSponsored, sponsoredWaitPicker, canBoost, isSameClip,
     isClickable, findActiveVideo, mostVisible, scrollToNext, pressKey, clickFirst,
     settings: mergeSettings(DEFAULTS, undefined),
     // Real clicks (ad Skip, "Continue watching?") need the debugger permission.
@@ -273,9 +281,9 @@
   KR.toast = () => {}; // replaced by ui.js
   // Nobody is watching: the tab is hidden and the video isn't floating.
   KR.isUnwatched = () => document.hidden && !document.pictureInPictureElement;
-  // resumedSrc: the clip already counted when the last session stopped, so it isn't counted twice.
-  KR.resetSession = function (resumedSrc) {
-    KR.session = { count: 0, startedAt: null, stopped: false, resumedSrc };
+  // resumed: the video whose clip already counted when the last session stopped, so it isn't counted twice.
+  KR.resetSession = function (resumed) {
+    KR.session = { count: 0, startedAt: null, stopped: false, resumedClip: resumed ? clipOf(resumed) : null };
     KR.refreshControls();
   };
 
@@ -286,7 +294,7 @@
   // onStay() runs when the advance is called off but the clip is still on screen, so its
   // real end or replay can try again. Every call-off is logged with the reason.
   KR.scheduleAdvance = function (video, advanceFn, isActivePage, onStay) {
-    const src = video.currentSrc;
+    const clip = clipOf(video);
     const skip = (reason) => console.info(`[Keep Rolling] not advancing: ${reason}`);
     const delay = Math.max(0, Number(KR.settings.delayMs) || 0);
     if (delay > 0 && !video.paused && !video.ended) {
@@ -302,7 +310,7 @@
         if (onStay) onStay();
       };
 
-      if (!video.isConnected || video.currentSrc !== src) return skip('already on another clip');
+      if (!video.isConnected || !isSameClip(clip, clipOf(video))) return skip('already on another clip');
       // Pressed play during the wait (by you or by the site): keep watching, retry at the end.
       if (wasHeld && !video.paused) return stay('video was resumed during the pause');
       if (!wasHeld && video.paused && !video.ended) return skip('video was paused');
@@ -311,8 +319,8 @@
       if (isTypingTarget(document.activeElement)) return stay('you are typing');
       if (findActiveVideo() !== video) return stay('another video is now the main one on screen');
       // This clip is finished, so it counts toward the limit.
-      if (!src || KR.session.resumedSrc !== src) KR.session.count += 1;
-      KR.session.resumedSrc = undefined;
+      if (!isSameClip(KR.session.resumedClip, clip)) KR.session.count += 1;
+      KR.session.resumedClip = null;
       // Stop-after limit: finish here, leave the video paused on its last frame.
       if (limitReached(KR.session, KR.settings.stopAfter, Date.now())) {
         KR.session.stopped = true;
@@ -407,7 +415,7 @@
   //                  outside the clip element (YouTube Shorts ad slots), else null
   KR.watchSponsored = function ({ site, isPage, scopeSel, likeSel, activeScope, adSel, findAd, advance }) {
     const skipped = new WeakSet(); // scope elements / clip keys already handled
-    const skippedSrc = new WeakMap(); // video -> src already skipped
+    const skippedClip = new WeakMap(); // video -> clip already skipped
     const firstSeen = new WeakMap(); // scope -> when it was first seen as sponsored (image ads)
     const pickWait = sponsoredWaitPicker();
     let lastLogged = null;
@@ -460,17 +468,16 @@
       if (!firstSeen.has(scope)) firstSeen.set(scope, Date.now());
       const elapsed = hasVideo ? video.currentTime : (Date.now() - firstSeen.get(scope)) / 1000;
       const paused = hasVideo ? video.paused : false;
-      const alreadySkipped = hasVideo ? skippedSrc.get(video) === video.currentSrc : skipped.has(scope);
+      const alreadySkipped = hasVideo ? isSameClip(skippedClip.get(video), clipOf(video)) : skipped.has(scope);
       // "Stay" (or an earlier skip) marks this ad as handled: no countdown, no skip.
       if (alreadySkipped) return countdown().hide();
 
       const markHandled = () => {
-        if (hasVideo) skippedSrc.set(video, video.currentSrc);
+        if (hasVideo) skippedClip.set(video, clipOf(video));
         skipped.add(scope);
         firstSeen.delete(scope);
       };
-      // Sites reuse one <video> for several clips, so its source identifies the clip.
-      const wait = pickWait(hasVideo ? video.currentSrc : scope, KR.settings.sponsoredWait);
+      const wait = pickWait(hasVideo ? clipOf(video) : scope, KR.settings.sponsoredWait);
       const go = shouldSkipSponsored({ enabled: true, sponsored: true, currentTime: elapsed, paused, alreadySkipped, wait });
       if (!go) {
         countdown().show(video || scope, wait - elapsed, paused, () => {

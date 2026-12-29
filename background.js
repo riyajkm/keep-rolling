@@ -70,7 +70,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true; // async response
   }
   if (msg && msg.type === 'kr-close-tab' && sender.tab && sender.tab.id != null) {
-    chrome.tabs.remove(sender.tab.id).catch(() => {});
+    // Leaving is a break too, so record it before the tab goes.
+    updateUsage((u) => KRUsage.endRun(u, Date.now())).then(() => chrome.tabs.remove(sender.tab.id)).catch(() => {});
     return false;
   }
   if (msg && msg.type === 'kr-trusted-click' && sender.tab && sender.tab.id != null) {

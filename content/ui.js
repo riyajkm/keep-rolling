@@ -234,7 +234,7 @@
     function toggleAuto() {
       if (KR.settings[site][feature] && KR.session.stopped) {
         const v = KR.findActiveVideo();
-        KR.resetSession(v ? v.currentSrc : undefined);
+        KR.resetSession(v);
         if (v && v.paused) v.play().catch(() => {});
         return;
       }

@@ -166,11 +166,10 @@ test('isTypingTarget recognises editable elements', () => {
 });
 
 // Runs scheduleAdvance against a stand-in page where `clip` has just ended.
-async function finishClip(src) {
-  const clip = {
-    currentSrc: src, isConnected: true, paused: true, ended: true, pause() {},
+async function finishClip(clip) {
+  Object.assign(clip, { isConnected: true, paused: true, ended: true, pause() {},
     getBoundingClientRect: () => ({ left: 0, top: 0, right: 100, bottom: 100, width: 100, height: 100 }),
-  };
+  });
   Object.assign(globalThis, {
     innerWidth: 100, innerHeight: 100,
     document: { hidden: false, activeElement: null, querySelectorAll: () => [clip] },
@@ -187,21 +186,28 @@ async function finishClip(src) {
   return advanced;
 }
 
-test('stop after 3 videos plays exactly 3 clips, and 3 more after resuming', async () => {
-  KR.settings = KR.mergeSettings(KR.DEFAULTS, { delayMs: 0, stopAfter: { videos: 3 } });
-  KR.resetSession();
-  assert.strictEqual(await finishClip('a'), true);
-  assert.strictEqual(await finishClip('b'), true);
-  assert.strictEqual(await finishClip('c'), false);
-  assert.strictEqual(KR.session.stopped, true);
+// One reused player with no source address, like Facebook's; or a player and source per clip.
+for (const [name, clipOf] of [
+  ['own source', (n) => ({ currentSrc: `blob:${n}`, duration: 20 })],
+  ['Facebook, no source', (() => { const el = {}; return (n) => Object.assign(el, { currentSrc: '', duration: n * 10 }); })()],
+]) {
+  test(`stop after 3 videos plays exactly 3 clips, and 3 more after resuming (${name})`, async () => {
+    KR.settings = KR.mergeSettings(KR.DEFAULTS, { delayMs: 0, stopAfter: { videos: 3 } });
+    KR.resetSession();
+    assert.strictEqual(await finishClip(clipOf(1)), true);
+    assert.strictEqual(await finishClip(clipOf(2)), true);
+    const third = clipOf(3);
+    assert.strictEqual(await finishClip(third), false);
+    assert.strictEqual(KR.session.stopped, true);
 
-  // Resuming on the finished clip moves on without counting it again.
-  KR.resetSession('c');
-  assert.strictEqual(await finishClip('c'), true);
-  assert.strictEqual(await finishClip('d'), true);
-  assert.strictEqual(await finishClip('e'), true);
-  assert.strictEqual(await finishClip('f'), false);
-});
+    // Resuming on the finished clip moves on without counting it again.
+    KR.resetSession(third);
+    assert.strictEqual(await finishClip(third), true);
+    assert.strictEqual(await finishClip(clipOf(4)), true);
+    assert.strictEqual(await finishClip(clipOf(5)), true);
+    assert.strictEqual(await finishClip(clipOf(6)), false);
+  });
+}
 
 test('sponsored wait: defaults to 5 seconds and can be set to 1-5', () => {
   assert.strictEqual(KR.mergeSettings(KR.DEFAULTS, {}).sponsoredWait, 5);
@@ -235,4 +241,23 @@ test('canBoost leaves alone videos that Chrome would silence', () => {
   assert.strictEqual(KR.canBoost({ src: 'https://www.instagram.com/a.mp4', crossOrigin: null, origin }), true);
   assert.strictEqual(KR.canBoost({ src: 'https://cdn.example.com/a.mp4', crossOrigin: null, origin }), false);
   assert.strictEqual(KR.canBoost({ src: 'https://cdn.example.com/a.mp4', crossOrigin: 'anonymous', origin }), true);
+});
+
+test('isSameClip: new player, new source or a clearly different length means a new clip', () => {
+  const el = {};
+  const a = { el, src: '', duration: 20 };
+  assert.strictEqual(KR.isSameClip(a, { el, src: '', duration: 20.3 }), true); // length settles while loading
+  assert.strictEqual(KR.isSameClip(a, { el, src: '', duration: 34 }), false); // Facebook: no source
+  assert.strictEqual(KR.isSameClip(a, { el: {}, src: '', duration: 20 }), false);
+  assert.strictEqual(KR.isSameClip(a, { el, src: 'blob:x', duration: 20 }), false);
+  assert.strictEqual(KR.isSameClip(null, a), false);
+});
+
+test('sponsored wait: random is picked again for each Facebook clip, which has no source', () => {
+  const rolls = [0.1, 0.8];
+  const pick = KR.sponsoredWaitPicker(() => rolls.shift());
+  const el = {};
+  const first = pick({ el, src: '', duration: 20 }, 0);
+  assert.strictEqual(pick({ el, src: '', duration: 20 }, 0), first);
+  assert.notStrictEqual(pick({ el, src: '', duration: 34 }, 0), first);
 });

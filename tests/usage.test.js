@@ -69,13 +69,3 @@ test('formatTime and formatClips read naturally', () => {
     ['0 min', 'under 1 min', '1 min', '38 min', '1 h', '1 h 5 min']);
   assert.deepStrictEqual([U.formatClips(1), U.formatClips(12)], ['1 clip', '12 clips']);
 });
-
-test('isSameClip: new player, new source or a clearly different length means a new clip', () => {
-  const el = {};
-  const a = { el, src: '', duration: 20 };
-  assert.strictEqual(U.isSameClip(a, { el, src: '', duration: 20.3 }), true); // length settles while loading
-  assert.strictEqual(U.isSameClip(a, { el, src: '', duration: 34 }), false); // Facebook: no source
-  assert.strictEqual(U.isSameClip(a, { el: {}, src: '', duration: 20 }), false);
-  assert.strictEqual(U.isSameClip(a, { el, src: 'blob:x', duration: 20 }), false);
-  assert.strictEqual(U.isSameClip(null, a), false);
-});

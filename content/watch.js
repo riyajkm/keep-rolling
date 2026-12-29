@@ -118,6 +118,12 @@
     card.addEventListener('wheel', (e) => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
 
     card.addEventListener('close', () => {
+      // Chrome lets a second Escape close any dialog. Not before the wait is over.
+      if (left > 0 && card.isConnected) {
+        card.showModal();
+        card.focus();
+        return;
+      }
       clearInterval(timer);
       card.remove();
       card = null;
@@ -176,7 +182,7 @@
       const v = KR.findActiveVideo();
       if (!v || !isFinite(v.duration)) return;
       const now = { el: v, src: v.currentSrc, duration: v.duration };
-      const same = U.isSameClip(clip, now);
+      const same = KR.isSameClip(clip, now);
       const replayed = same && v.currentTime < 1.5 && clip.time > v.currentTime + 1;
       if (!same) clip = { ...now, played: 0, counted: false };
       clip.time = v.currentTime;
