@@ -1,6 +1,6 @@
-# Chrome Web Store listing draft (v0.8.0, store build)
+# Chrome Web Store listing draft (v0.9.0, store build)
 
-Package: `dist/keep-rolling-v0.8.0-store.zip` (built with `node scripts/build-store.mjs`; permissions: `storage` only, plus host access to youtube.com, instagram.com, facebook.com).
+Package: `dist/keep-rolling-v0.9.0-store.zip` (built with `node scripts/build-store.mjs`; permissions: `storage` only, plus host access to youtube.com, instagram.com, facebook.com).
 
 ## Store listing
 
@@ -21,6 +21,8 @@ What it does:
 • Buttons on the video. Auto (on/off) and speed (1x, 1.25x, 1.5x, 2x), styled to match each site.
 • Stop when you want. Stop after a number of videos or minutes. It finishes the current clip and pauses.
 • Take a break. After the number of clips or minutes you choose, a full-screen card shows how much you've watched and offers to close the tab. Off by default.
+• Daily limit for Shorts and Reels. Lower it any time; raising it waits until tomorrow. Off by default.
+• Say how many clips you'll watch, and get a break at that number. Off by default.
 • Watch history. Clips and time per site, for today and the last 7 days.
 • Floating player. Keep the video on top of your other windows.
 • Volume boost up to 600%, with clearer voices or more bass.
@@ -30,7 +32,7 @@ What it does:
 
 It won't move on if you paused the video, are typing, or the tab is in the background (unless the video is floating).
 
-Privacy: no account, no server, no analytics. Settings and watch history are saved in your browser and never leave it. History is only dates, sites, clip counts and times, and you can clear it.
+Privacy: no account, no server, no analytics. Settings and watch history are saved in your browser and never leave it. History is only dates, sites, clip counts, times and breaks, plus the last five clips that left early, and you can clear it.
 
 Free and open source (MIT): https://github.com/riyajkm/keep-rolling
 

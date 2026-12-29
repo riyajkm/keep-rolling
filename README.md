@@ -14,7 +14,10 @@ It never blocks, mutes or speeds up ads. Ads play until YouTube shows the Skip b
 - **Stop after N videos or M minutes.** It finishes the current clip and pauses; the Auto button shows **Done**. Click it to keep going.
 - **Floating player:** **Float** on the video, or <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>, keeps it on top of your other windows, using Chrome's own picture-in-picture. The window follows to the next clip. *Playing on while the tab is in the background is confirmed on YouTube Shorts; Instagram and Facebook are not confirmed yet.*
 - **Volume boost:** 100% to 600%, plus **Clearer voices** and **More bass**. It resets to 100% when Chrome restarts. Very high volume can distort and can hurt your ears or speakers, so go up in steps. *Confirmed on YouTube; not yet on live Instagram and Facebook.*
-- **Take a break** every N clips or M minutes of Shorts and Reels (off by default). A full-screen card shows how much you've watched and offers **Close this tab**. **Keep watching** unlocks after 5 seconds, then 10, then 15 for later breaks that day. It counts clips you swipe to yourself too, across all three sites.
+- **Take a break** every N clips or M minutes of Shorts and Reels (off by default). A full-screen card shows how much you've watched and offers **Close this tab**. **Keep watching** unlocks after 5 seconds, then 10, then 15 for later breaks that day if you keep watching. It counts clips you swipe to yourself too, across all three sites.
+- **Daily limit** for Shorts and Reels (off by default). Past it, you can close the tab or wait 60 seconds for 5 more minutes. You can lower it any time, but raising it or turning it off starts tomorrow.
+- **Ask how many I'll watch** (off by default): asks once when you start, and gives you a break at that number.
+- **Clips that left early:** the Sponsored clips page shows the last five clips that moved on before the end, and why.
 - **Watch history:** clips and time per site, for today and the last 7 days.
 - **Keyboard shortcuts:** <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd> turns Auto on/off, <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> changes speed.
 - It won't move on if you paused the video, are typing, or the tab is in the background (unless the video is floating).
@@ -38,7 +41,7 @@ Works in Chrome and other Chromium browsers (Edge, Brave).
 
 ## Privacy
 
-Keep Rolling has no server, no analytics and no accounts. Nothing you watch or set leaves your browser. Watch history is only dates, sites, clip counts and times, kept for 30 days. It never includes links, titles or accounts, and you can clear it in the popup.
+Keep Rolling has no server, no analytics and no accounts. Nothing you watch or set leaves your browser. Watch history is only dates, sites, clip counts, times and breaks, kept for 30 days, plus the last five clips that left early (time, site and reason). It never includes links, titles or accounts, and you can clear it in the popup.
 
 ## When a site changes
 

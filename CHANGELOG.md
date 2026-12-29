@@ -2,6 +2,14 @@
 
 Versions follow [semantic versioning](https://semver.org): new features raise the middle number, fixes raise the last one.
 
+## 0.9.0 (2026-12-29)
+- Daily limit for Shorts and Reels. At the limit a card offers **Close this tab**, or 5 more minutes after a 60 second wait. Lowering the limit works at once; raising it or turning it off starts the next day. Off by default.
+- **Ask how many I'll watch:** asks once when you start watching, then gives you a break at that number. Ignoring the question means no plan. Off by default.
+- Leaving at a break no longer makes the next wait longer. Only **Keep watching** does. The history page shows how often you left.
+- Clips that left early: the Sponsored clips page lists the last five clips that moved on before the end, and why. A short message shows when a sponsored clip is moved past.
+- Fixed: a break showing in two windows now closes in both, and counts once.
+- Break settings moved to a new **Breaks and limits** page in the popup.
+
 ## 0.8.0 (2026-12-29)
 - Volume boost from 100% to 600%, with a limiter that softens distortion. It goes back to 100% when Chrome restarts.
 - Sound choices: normal, clearer voices or more bass.

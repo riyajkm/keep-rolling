@@ -12,6 +12,9 @@
     sound: 'normal', // 'normal', 'voice' or 'bass'
     stopAfter: { videos: 0, minutes: 0 }, // 0 = no limit
     breaks: { clips: 0, minutes: 0 }, // show the break card after this many; 0 = off
+    askPlan: false, // ask "how many this time?" when you start watching
+    // Shorts/Reels minutes a day, 0 = no limit. A looser limit waits in next until the day in from.
+    daily: { minutes: 0, next: 0, from: '' },
   };
 
   const POLL_MS = 100;
@@ -332,6 +335,7 @@
       KR.refreshControls();
       if (KR.takeBreakIfDue(() => advanceFn(video))) return;
       console.info('[Keep Rolling] advancing');
+      KR.lastMove = { at: Date.now(), why: 'ended' };
       advanceFn(video);
     }, delay);
   };
@@ -489,6 +493,8 @@
       markHandled();
       countdown().hide();
       console.info('[Keep Rolling] moving past a sponsored clip');
+      KR.lastMove = { at: Date.now(), why: 'sponsored' };
+      KR.toast('Moved past a sponsored clip');
       advance(video || scope);
     }, SPONSORED_POLL_MS);
   };

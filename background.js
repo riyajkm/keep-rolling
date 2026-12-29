@@ -60,8 +60,19 @@ function updateUsage(change) {
 
 const usageMessages = {
   'kr-usage': (msg) => updateUsage((u) => KRUsage.addUsage(u, msg, Date.now())),
-  'kr-break-done': () => updateUsage((u) => KRUsage.endRun(u, Date.now())),
-  'kr-clear-usage': () => updateUsage(() => ({ days: {} })),
+  'kr-break-done': (msg) => updateUsage((u) => KRUsage.endRun(u, Date.now(), { pastLimit: Boolean(msg.pastLimit) })),
+  'kr-plan': (msg) => updateUsage((u) => KRUsage.setPlan(u, msg.clips, Date.now())),
+  'kr-clear-usage': async () => {
+    const { settings } = await chrome.storage.local.get('settings');
+    const limited = Boolean(settings && settings.daily && KRUsage.dailyLimit(settings.daily, Date.now()));
+    await chrome.storage.local.remove('moves');
+    return updateUsage((u) => KRUsage.clearUsage(u, Date.now(), limited));
+  },
+  // The last few clips that left early, so the popup can say why.
+  'kr-early-move': async (msg) => {
+    const { moves = [] } = await chrome.storage.local.get('moves');
+    await chrome.storage.local.set({ moves: [msg.move, ...moves].slice(0, 5) });
+  },
 };
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
@@ -71,7 +82,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
   if (msg && msg.type === 'kr-close-tab' && sender.tab && sender.tab.id != null) {
     // Leaving is a break too, so record it before the tab goes.
-    updateUsage((u) => KRUsage.endRun(u, Date.now())).then(() => chrome.tabs.remove(sender.tab.id)).catch(() => {});
+    updateUsage((u) => KRUsage.endRun(u, Date.now(), { left: true })).then(() => chrome.tabs.remove(sender.tab.id)).catch(() => {});
     return false;
   }
   if (msg && msg.type === 'kr-trusted-click' && sender.tab && sender.tab.id != null) {

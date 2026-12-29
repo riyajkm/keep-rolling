@@ -81,6 +81,20 @@
     padding: 10px 18px; border-radius: 12px; background: #11292e; color: #cde7ed;
     font: 500 13px/20px Roboto, "Segoe UI", system-ui, sans-serif; pointer-events: none;
   }
+  /* "How many clips this time?" */
+  .kr-ask {
+    position: fixed; z-index: 2147483000; left: 50%; bottom: 32px; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 18px; border-radius: 16px;
+    background: #11292e; color: #cde7ed; white-space: nowrap;
+    font: 500 14px/20px Roboto, "Segoe UI", system-ui, sans-serif;
+  }
+  .kr-ask span { margin-right: 6px; }
+  .kr-ask button { all: unset; box-sizing: border-box; min-width: 40px; height: 36px; padding: 0 12px; border-radius: 10px;
+    text-align: center; cursor: pointer; background: #004f5b; color: #cde7ed; }
+  .kr-ask button:hover { background: #00616f; }
+  .kr-ask button.kr-quiet { background: none; color: #75d4e6; }
+  .kr-ask button.kr-quiet:hover { background: rgba(117,212,230,.1); }
+  .kr-ask button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   .kr-ad-pill button {
     all: unset; cursor: pointer; padding: 2px 12px; border-radius: 999px;
     background: rgba(255,255,255,.18); font-weight: 600;
@@ -178,6 +192,45 @@
     toastEl.style.display = '';
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { toastEl.style.display = 'none'; }, 3500);
+  };
+
+  // A question with a few numbers to pick from. It never takes the focus or stops the video,
+  // and goes away by itself.
+  const ASK_MS = 15000;
+  let askEl = null;
+  let askTimer = 0;
+  KR.askChoice = function (text, choices, onPick) {
+    ensureStyle();
+    KR.askChoice.hide();
+    askEl = document.createElement('div');
+    askEl.className = 'kr-ask';
+    askEl.setAttribute('role', 'group');
+    askEl.setAttribute('aria-label', text);
+    const label = document.createElement('span');
+    label.textContent = text;
+    askEl.append(label);
+    const add = (name, className, onClick) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = className;
+      button.textContent = name;
+      button.addEventListener('click', () => { KR.askChoice.hide(); onClick(); });
+      askEl.append(button);
+    };
+    for (const n of choices) add(String(n), '', () => onPick(n));
+    add('No plan', 'kr-quiet', () => {});
+    shield(askEl);
+    document.body.appendChild(askEl);
+    const expire = () => {
+      if (askEl && askEl.matches(':hover, :focus-within')) askTimer = setTimeout(expire, 3000);
+      else KR.askChoice.hide();
+    };
+    askTimer = setTimeout(expire, ASK_MS);
+  };
+  KR.askChoice.hide = function () {
+    clearTimeout(askTimer);
+    if (askEl) askEl.remove();
+    askEl = null;
   };
 
   /**

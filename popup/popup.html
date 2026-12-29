@@ -56,25 +56,7 @@
       <h2 id="h-watch">Your watching</h2>
       <div class="group tinted">
         <button type="button" class="row nav" data-open="history"><svg><use href="#i-history"/></svg><span>Today</span><output class="chip" id="today"></output><svg class="go"><use href="#i-next"/></svg></button>
-        <div class="row" role="group" aria-labelledby="l-break"><svg><use href="#i-break"/></svg><span id="l-break">Break every</span>
-          <select data-path="breaks.clips" data-unit="clips" aria-label="Show a break after a number of clips">
-            <option value="0">No clip limit</option>
-            <option value="10">10 clips</option>
-            <option value="20">20 clips</option>
-            <option value="30">30 clips</option>
-            <option value="50">50 clips</option>
-            <option value="100">100 clips</option>
-          </select>
-          <select data-path="breaks.minutes" data-unit="min" aria-label="Show a break after a number of minutes">
-            <option value="0">No time limit</option>
-            <option value="5">5 min</option>
-            <option value="10">10 min</option>
-            <option value="15">15 min</option>
-            <option value="20">20 min</option>
-            <option value="30">30 min</option>
-            <option value="60">60 min</option>
-          </select>
-        </div>
+        <button type="button" class="row nav" data-open="limits"><svg><use href="#i-break"/></svg><span>Breaks and limits</span><output id="limits-state"></output><svg class="go"><use href="#i-next"/></svg></button>
       </div>
     </section>
 
@@ -154,6 +136,46 @@
       <p class="note">Only dates, clip counts and times are kept, for 30 days, on this device.</p>
     </section>
 
+    <section class="page" data-page="limits" aria-labelledby="h-limits" hidden>
+      <div class="heading"><button type="button" class="round back" aria-label="Back"><svg><use href="#i-back"/></svg></button><h2 id="h-limits">Breaks and limits</h2></div>
+      <div class="group tinted">
+        <div class="row" role="group" aria-labelledby="l-break"><svg><use href="#i-break"/></svg><span id="l-break">Break every</span>
+          <select data-path="breaks.clips" data-unit="clips" aria-label="Show a break after a number of clips">
+            <option value="0">No clip limit</option>
+            <option value="10">10 clips</option>
+            <option value="20">20 clips</option>
+            <option value="30">30 clips</option>
+            <option value="50">50 clips</option>
+            <option value="100">100 clips</option>
+          </select>
+          <select data-path="breaks.minutes" data-unit="min" aria-label="Show a break after a number of minutes">
+            <option value="0">No time limit</option>
+            <option value="5">5 min</option>
+            <option value="10">10 min</option>
+            <option value="15">15 min</option>
+            <option value="20">20 min</option>
+            <option value="30">30 min</option>
+            <option value="60">60 min</option>
+          </select>
+        </div>
+        <label class="row"><svg><use href="#i-chat"/></svg><span>Ask how many I’ll watch</span><input type="checkbox" role="switch" class="switch" data-path="askPlan"></label>
+        <label class="row"><svg><use href="#i-calendar"/></svg><span>Shorts and Reels</span>
+          <select id="daily" aria-label="Daily limit for Shorts and Reels" aria-describedby="daily-note">
+            <option value="0">No daily limit</option>
+            <option value="10">10 min a day</option>
+            <option value="15">15 min a day</option>
+            <option value="20">20 min a day</option>
+            <option value="30">30 min a day</option>
+            <option value="45">45 min a day</option>
+            <option value="60">60 min a day</option>
+            <option value="90">90 min a day</option>
+            <option value="120">120 min a day</option>
+          </select>
+        </label>
+      </div>
+      <p class="note" id="daily-note" role="status"></p>
+    </section>
+
     <section class="page" data-page="youtube" aria-labelledby="h-youtube" hidden>
       <div class="heading"><button type="button" class="round back" aria-label="Back"><svg><use href="#i-back"/></svg></button><h2 id="h-youtube">YouTube videos</h2></div>
       <div class="group tinted">
@@ -177,6 +199,8 @@
         <label class="row"><svg><use href="#i-camera"/></svg><span>Instagram Reels</span><input type="checkbox" role="switch" class="switch" data-path="instagram.skipSponsored"></label>
         <label class="row"><svg><use href="#i-people"/></svg><span>Facebook Reels</span><input type="checkbox" role="switch" class="switch" data-path="facebook.skipSponsored"></label>
       </div>
+      <h2>Clips that left early</h2>
+      <div class="group" id="moves"></div>
     </section>
   </main>
 
