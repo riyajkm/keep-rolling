@@ -1,6 +1,6 @@
-# Chrome Web Store listing draft (v0.9.0, store build)
+# Chrome Web Store listing draft (v0.10.0, store build)
 
-Package: `dist/keep-rolling-v0.9.0-store.zip` (built with `node scripts/build-store.mjs`; permissions: `storage` only, plus host access to youtube.com, instagram.com, facebook.com).
+Package: `dist/keep-rolling-v0.10.0-store.zip` (built with `node scripts/build-store.mjs`; permissions: `storage` only, plus host access to youtube.com, instagram.com, facebook.com).
 
 ## Store listing
 
@@ -26,7 +26,7 @@ What it does:
 • Watch history. Clips and time per site, for today and the last 7 days.
 • Floating player. Keep the video on top of your other windows.
 • Volume boost up to 600%, with clearer voices or more bass.
-• Keyboard shortcuts. Alt+Shift+A turns Auto on/off, Alt+Shift+S changes speed, Alt+Shift+P floats the video.
+• Keyboard shortcuts. Alt+Shift+K turns Auto on/off, Alt+Shift+S changes speed, Alt+Shift+F floats the video.
 • Keep Autoplay on for regular YouTube videos.
 • Optional, off by default: move past clips labelled "Sponsored" after 1 to 5 seconds, or a random time under 5, the same as swiping past them yourself. A countdown shows on the clip, and Stay lets you watch it instead. Ads are never blocked, muted or sped up.
 

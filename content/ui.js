@@ -278,12 +278,12 @@
       floatBtn.classList.toggle('kr-on', floating);
       floatBtn.setAttribute('aria-pressed', String(floating));
       floatBtn.setAttribute('aria-label', 'Keep Rolling: floating player');
-      floatBtn.title = floating ? 'Put the video back (Alt+Shift+P)' : 'Float this video (Alt+Shift+P)';
+      floatBtn.title = floating ? 'Put the video back' : 'Float this video';
       floatBtn.firstChild.replaceChildren(icon(ICONS.float, false));
       floatBtn.lastChild.textContent = 'Float';
     }
 
-    // Auto button / Alt+Shift+A. After the limit is hit, it starts a fresh session instead.
+    // Auto button / its shortcut. After the limit is hit, it starts a fresh session instead.
     function toggleAuto() {
       if (KR.settings[site][feature] && KR.session.stopped) {
         const v = KR.findActiveVideo();
@@ -296,7 +296,7 @@
       KR.saveSettings((s) => { s[site][feature] = turningOn; });
     }
 
-    // Speed button / Alt+Shift+S.
+    // Speed button / its shortcut.
     function cycleSpeed() {
       KR.saveSettings((s) => {
         const i = SPEEDS.indexOf(Number(s.speed));

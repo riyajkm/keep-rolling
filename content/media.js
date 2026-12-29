@@ -19,10 +19,10 @@
     }
   };
 
-  // A page listener rather than a chrome.commands shortcut: only a key press the page itself
-  // receives lets Chrome open the floating window.
+  // Alt+Shift+F where Chrome has no float-video shortcut set (the store build has none). When it
+  // is set, Chrome handles the keys itself and the page never sees them.
   addEventListener('keydown', (e) => {
-    if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey || e.code !== 'KeyP' || e.repeat) return;
+    if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey || e.code !== 'KeyF' || e.repeat) return;
     e.preventDefault();
     e.stopPropagation();
     KR.toggleFloat();
@@ -50,53 +50,16 @@
   }, 300);
 
   // ---------- Volume boost ----------
-  // The video's sound goes: video → tone → gain → limiter → speakers. Rerouting a video can't be
-  // undone, so it only happens once a boost is on, and at 100% the sound passes straight through.
+  // Sends the video's sound through the chain in sound.js. Rerouting a video can't be undone, so
+  // it only happens once a boost is on, and at 100% the sound passes straight through.
 
-  const TONES = {
-    normal: { type: 'peaking', frequency: 1000, Q: 1, gain: 0 },
-    voice: { type: 'peaking', frequency: 2200, Q: 0.8, gain: 7 }, // lifts speech
-    bass: { type: 'lowshelf', frequency: 180, Q: 1, gain: 8 },
-  };
-
-  let audio = null; // { ctx, input, tone, gain, limiter, boosted }
+  const Sound = globalThis.KRSound;
+  let audio = null; // the sound chain, once a boost has been on
   const routed = new WeakSet();
   const refused = new WeakSet();
 
-  const wantsBoost = () => KR.settings.volume !== 100 || KR.settings.sound !== 'normal';
-
-  function createAudio() {
-    const ctx = new AudioContext();
-    const input = ctx.createGain();
-    const tone = ctx.createBiquadFilter();
-    const gain = ctx.createGain();
-    const limiter = ctx.createDynamicsCompressor(); // holds peaks back, so loud parts distort less
-    limiter.threshold.value = -3;
-    limiter.knee.value = 3;
-    limiter.ratio.value = 20;
-    limiter.attack.value = 0.003;
-    limiter.release.value = 0.25;
-    tone.connect(gain).connect(limiter).connect(ctx.destination);
-    input.connect(ctx.destination);
-    return { ctx, input, tone, gain, limiter, boosted: false };
-  }
-
-  function applySound() {
-    if (!audio) return;
-    const boost = wantsBoost();
-    if (boost !== audio.boosted) {
-      audio.input.disconnect();
-      audio.input.connect(boost ? audio.tone : audio.ctx.destination);
-      audio.boosted = boost;
-    }
-    const tone = TONES[KR.settings.sound] || TONES.normal;
-    audio.tone.type = tone.type;
-    audio.tone.frequency.value = tone.frequency;
-    audio.tone.Q.value = tone.Q;
-    audio.tone.gain.value = tone.gain;
-    const percent = Math.min(600, Math.max(100, Number(KR.settings.volume) || 100));
-    audio.gain.gain.setTargetAtTime(percent / 100, audio.ctx.currentTime, 0.03); // no click
-  }
+  const wantsBoost = () => !Sound.isPlain(KR.settings);
+  const applySound = () => { if (audio) audio.set(KR.settings); };
 
   function boostTick() {
     if (audio && audio.ctx.state === 'suspended') audio.ctx.resume().catch(() => {});
@@ -105,7 +68,7 @@
     if (!video || !video.readyState || routed.has(video) || refused.has(video)) return;
     if (!audio) {
       if (!navigator.userActivation.hasBeenActive) return; // Chrome keeps sound off until you click or type
-      audio = createAudio();
+      audio = Sound.createChain();
       applySound();
     }
     if (audio.ctx.state !== 'running') return; // rerouting now would silence the video

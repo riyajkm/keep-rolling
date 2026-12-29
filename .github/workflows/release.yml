@@ -32,7 +32,7 @@ jobs:
         run: |
           mkdir -p dist
           zip -r "dist/keep-rolling-${GITHUB_REF_NAME}.zip" \
-            manifest.json background.js content popup icons LICENSE README.md
+            manifest.json background.js content offscreen popup icons LICENSE README.md
 
       - name: Create release
         env:

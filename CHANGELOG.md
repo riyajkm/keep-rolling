@@ -2,6 +2,13 @@
 
 Versions follow [semantic versioning](https://semver.org): new features raise the middle number, fixes raise the last one.
 
+## 0.10.0 (2026-12-30)
+- Volume, Sound and Float now work on any website, such as Google Meet. On other sites they change only the tab you're on. Chrome asks for access to tab sound the first time you boost one. A boost lasts until you close the tab or set it back to 100%.
+- Not in the Chrome Web Store build, which keeps to the three sites.
+- Fixed: the Auto shortcut never worked, because Chrome doesn't allow Alt+Shift+A. It is now Alt+Shift+K. Float is Alt+Shift+F, also because Chrome refuses Alt+Shift+P.
+- The popup shows the shortcuts Chrome has really set.
+- Needs Chrome 116 or newer.
+
 ## 0.9.0 (2026-12-29)
 - Daily limit for Shorts and Reels. At the limit a card offers **Close this tab**, or 5 more minutes after a 60 second wait. Lowering the limit works at once; raising it or turning it off starts the next day. Off by default.
 - **Ask how many I'll watch:** asks once when you start watching, then gives you a break at that number. Ignoring the question means no plan. Off by default.

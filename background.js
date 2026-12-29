@@ -3,7 +3,7 @@
 // YouTube ignores script clicks, so we briefly attach Chrome's debugger to the tab,
 // press/release the mouse at the button's centre, and detach straight away.
 
-importScripts('content/usage.js');
+importScripts('content/usage.js', 'content/sound.js');
 
 const busy = new Set(); // tabIds with a click in progress
 
@@ -42,10 +42,67 @@ chrome.runtime.onStartup.addListener(async () => {
 
 // Keyboard shortcuts (set in manifest "commands"; change them at chrome://extensions/shortcuts).
 chrome.commands.onCommand.addListener((command, tab) => {
+  if (command === 'float-video') {
+    if (tab && tab.id != null) floatVideo(tab.id);
+    return;
+  }
   if (tab && tab.id != null) {
     chrome.tabs.sendMessage(tab.id, { type: 'kr-command', command }).catch(() => {});
   }
 });
+
+// Floats the main video of a tab, on any website. The shortcut or popup click is what allows it.
+function floatVideo(tabId) {
+  return chrome.scripting.executeScript({ target: { tabId }, files: ['content/float.js'] })
+    .catch((err) => console.info('[Keep Rolling] could not float:', err.message));
+}
+
+// ---------- Sound of a whole tab, for websites without our page script ----------
+
+const toOffscreen = async (action, data) => {
+  const res = await chrome.runtime.sendMessage({ target: 'offscreen', action, ...data });
+  if (res && res.error) throw new Error(res.error);
+  return res && res.value;
+};
+const hasOffscreen = async () => (await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] })).length > 0;
+
+// Which tabs are boosted. Kept for this browser session only, as tab numbers change after it.
+async function saveTabSound(tabId, value) {
+  const { tabSound = {} } = await chrome.storage.session.get('tabSound');
+  if (value) tabSound[tabId] = value;
+  else delete tabSound[tabId];
+  await chrome.storage.session.set({ tabSound });
+  if (!Object.keys(tabSound).length && await hasOffscreen()) await chrome.offscreen.closeDocument();
+}
+
+async function setTabSound({ tabId, volume, sound }) {
+  if (KRSound.isPlain({ volume, sound })) {
+    if (await hasOffscreen()) await toOffscreen('stop', { tabId });
+    return saveTabSound(tabId, null);
+  }
+  if (!(await hasOffscreen())) {
+    await chrome.offscreen.createDocument({
+      url: 'offscreen/offscreen.html',
+      reasons: ['USER_MEDIA'],
+      justification: 'Plays the sound of a tab louder, or with clearer voices or more bass.',
+    });
+  }
+  if (await toOffscreen('has', { tabId })) {
+    await toOffscreen('set', { tabId, volume, sound });
+  } else {
+    const streamId = await chrome.tabCapture.getMediaStreamId({ targetTabId: tabId });
+    await toOffscreen('start', { tabId, streamId, volume, sound });
+  }
+  return saveTabSound(tabId, { volume, sound });
+}
+
+// One change at a time, so quick clicks on + can't start the same tab twice.
+let soundQueue = Promise.resolve();
+function queueSound(change) {
+  const result = soundQueue.then(change);
+  soundQueue = result.catch(() => {});
+  return result;
+}
 
 // The only place that writes watch totals. Updates run one at a time, so two tabs can't
 // overwrite each other. Everything lives in storage, as Chrome stops this worker when idle.
@@ -76,6 +133,15 @@ const usageMessages = {
 };
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (msg && msg.type === 'kr-tab-sound') {
+    if (sender.tab && !sender.url.startsWith(chrome.runtime.getURL(''))) return false; // only from our popup
+    queueSound(() => setTabSound(msg)).then(() => sendResponse({ ok: true }), (err) => sendResponse({ error: err.message }));
+    return true; // async response
+  }
+  if (msg && msg.type === 'kr-tab-ended') {
+    queueSound(() => saveTabSound(msg.tabId, null));
+    return false;
+  }
   if (msg && Object.hasOwn(usageMessages, msg.type)) {
     usageMessages[msg.type](msg).then(() => sendResponse({ ok: true }));
     return true; // async response

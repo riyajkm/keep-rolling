@@ -25,17 +25,76 @@
   const savedEl = document.getElementById('saved');
   let savedTimer = 0;
 
+  // ---------- The tab you're on ----------
+
+  // On other websites, Volume and Sound change that one tab instead of the Shorts/Reels setting.
+  // The store build leaves these permissions out, so there it stays with the three sites.
+  const OURS = /^https:\/\/(www\.youtube|www\.instagram|www\.facebook|web\.facebook)\.com\//;
+  const TAB_PATHS = ['volume', 'sound'];
+  let tab = null; // the web page in front, if there is one
+  let tabSound = null; // { volume, sound } when Volume and Sound are for this tab only
+
+  async function findTab() {
+    const manifest = chrome.runtime.getManifest();
+    if (!(manifest.optional_permissions || []).includes('tabCapture')) return;
+    const [front] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!front || !/^https?:/.test(front.url || '')) return;
+    tab = front;
+    const saved = ((await chrome.storage.session.get('tabSound')).tabSound || {})[tab.id];
+    if (saved || !OURS.test(tab.url)) tabSound = saved || { volume: 100, sound: 'normal' };
+  }
+
+  function say(text, ms = 1200) {
+    savedEl.textContent = text;
+    clearTimeout(savedTimer);
+    savedTimer = setTimeout(() => { savedEl.textContent = ''; }, ms);
+  }
+
+  // Chrome asks for access to tab sound the first time. That has to come straight from the click.
+  async function sendTabSound() {
+    const wanted = { ...tabSound };
+    if (!KRSound.isPlain(wanted) && !(await chrome.permissions.request({ permissions: ['tabCapture'] }))) {
+      return 'Chrome needs your OK for this';
+    }
+    const res = await chrome.runtime.sendMessage({ type: 'kr-tab-sound', tabId: tab.id, ...wanted });
+    if (!res || !res.error) return '';
+    console.info('[Keep Rolling] could not change the sound of this tab:', res.error);
+    return /active stream/i.test(res.error) ? 'Another extension has this sound' : 'Can’t boost this tab';
+  }
+
+  const floatRow = document.getElementById('float');
+  floatRow.addEventListener('click', async () => {
+    if (!tab) return say('Open a page with a video first', 3500);
+    try {
+      const [{ result }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content/float.js'] });
+      if (result === 'none') say('No video found here', 3000);
+      else if (String(result).startsWith('failed')) say('This video can’t float', 3000);
+      else say(result === 'closed' ? 'Put back' : 'Floating');
+    } catch (err) {
+      say('Can’t float on this page', 3000);
+    }
+  });
+
   function start(stored) {
     let settings = KR.mergeSettings(KR.DEFAULTS, stored);
     const controls = document.querySelectorAll('input[data-path], select[data-path]');
     const steppers = document.querySelectorAll('.stepper');
     const stepsOf = (el) => el.dataset.steps.split(',').map(Number);
-    const save = () => {
-      chrome.storage.local.set({ settings });
-      savedEl.textContent = 'Saved';
-      clearTimeout(savedTimer);
-      savedTimer = setTimeout(() => { savedEl.textContent = ''; }, 1200);
+    const isTab = (path) => Boolean(tabSound) && TAB_PATHS.includes(path);
+    const holder = (path) => (isTab(path) ? tabSound : settings); // where a control's value lives
+    const save = async (path) => {
+      if (!isTab(path)) {
+        chrome.storage.local.set({ settings });
+        say('Saved');
+        return;
+      }
+      const problem = await sendTabSound();
+      if (!problem) return;
+      tabSound = { volume: 100, sound: 'normal' };
+      render();
+      say(problem, 4000);
     };
+    for (const hint of document.querySelectorAll('[data-tab-hint]')) hint.textContent = tabSound ? 'This tab' : '';
 
     // Features that need a permission this build doesn't have (store build: no debugger).
     if (!KR.canTrustedClick()) {
@@ -64,7 +123,7 @@
     const render = () => {
       renderLimits();
       for (const el of controls) {
-        const value = getPath(settings, el.dataset.path);
+        const value = getPath(holder(el.dataset.path), el.dataset.path);
         if (el.type === 'checkbox') {
           el.checked = Boolean(value);
           continue;
@@ -77,7 +136,7 @@
       }
       for (const el of steppers) {
         const steps = stepsOf(el);
-        const value = getPath(settings, el.dataset.path);
+        const value = getPath(holder(el.dataset.path), el.dataset.path);
         el.querySelector('output').textContent = `${value}${el.dataset.suffix}`;
         el.querySelector('[data-step="-1"]').disabled = value <= steps[0];
         el.querySelector('[data-step="1"]').disabled = value >= steps[steps.length - 1];
@@ -89,19 +148,19 @@
         const button = e.target.closest('[data-step]');
         if (!button) return;
         const steps = stepsOf(el);
-        const i = steps.indexOf(getPath(settings, el.dataset.path)) + Number(button.dataset.step);
-        setPath(settings, el.dataset.path, steps[Math.min(steps.length - 1, Math.max(0, i))]);
+        const i = steps.indexOf(getPath(holder(el.dataset.path), el.dataset.path)) + Number(button.dataset.step);
+        setPath(holder(el.dataset.path), el.dataset.path, steps[Math.min(steps.length - 1, Math.max(0, i))]);
         render();
-        save();
+        save(el.dataset.path);
       });
     }
 
     for (const el of controls) {
       el.addEventListener('change', () => {
-        setPath(settings, el.dataset.path, el.type === 'checkbox' ? el.checked
+        setPath(holder(el.dataset.path), el.dataset.path, el.type === 'checkbox' ? el.checked
           : el.dataset.type === 'text' ? el.value : Number(el.value));
         renderLimits();
-        save();
+        save(el.dataset.path);
       });
     }
     render();
@@ -117,6 +176,16 @@
       chrome.tabs.create({ url: 'chrome://extensions/shortcuts' });
     });
     document.getElementById('options').addEventListener('click', () => chrome.runtime.openOptionsPage());
+  }
+
+  // Show the shortcuts Chrome has really set: it refuses some, and you can change them.
+  if (globalThis.chrome && chrome.commands) {
+    chrome.commands.getAll((commands) => {
+      for (const hint of document.querySelectorAll('[data-command]')) {
+        const command = commands.find((c) => c.name === hint.dataset.command);
+        if (command) hint.textContent = command.shortcut || 'No shortcut';
+      }
+    });
   }
 
   // ---------- Sub-pages ----------
@@ -197,11 +266,11 @@
 
   // Works in the extension, and with a stub when previewed as a plain file.
   if (globalThis.chrome && chrome.storage && chrome.storage.local) {
-    chrome.storage.local.get(['settings', 'usage', 'moves'], (data) => {
+    findTab().catch(() => {}).then(() => chrome.storage.local.get(['settings', 'usage', 'moves'], (data) => {
       start(data && data.settings);
       renderUsage(data && data.usage);
       renderMoves(data && data.moves);
-    });
+    }));
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area === 'local' && changes.usage) renderUsage(changes.usage.newValue);
       if (area === 'local' && changes.moves) renderMoves(changes.moves.newValue);

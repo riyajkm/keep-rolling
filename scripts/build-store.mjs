@@ -1,6 +1,7 @@
 // Builds the Chrome Web Store copy of Keep Rolling into dist/store/ and zips it.
 // The store build leaves out the `debugger` permission, so YouTube ad Skip and the
-// "Continue watching?" answer switch themselves off (see KR.canTrustedClick).
+// "Continue watching?" answer switch themselves off (see KR.canTrustedClick). It also leaves out
+// sound and floating on other websites, which don't fit the store's single-purpose rule.
 // The GitHub release keeps the full feature set.
 //
 //   node scripts/build-store.mjs
@@ -17,7 +18,10 @@ mkdirSync(out, { recursive: true });
 for (const f of FILES) cpSync(join(root, f), join(out, f), { recursive: true });
 
 const manifest = JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8'));
-manifest.permissions = manifest.permissions.filter((p) => p !== 'debugger');
+manifest.permissions = ['storage'];
+delete manifest.optional_permissions;
+delete manifest.commands['float-video']; // the page script handles this shortcut on the three sites
+rmSync(join(out, 'content', 'float.js'));
 manifest.description =
   'Hands-free Shorts and Reels: moves to the next YouTube Short, Instagram Reel or Facebook Reel when one ends.';
 writeFileSync(join(out, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
