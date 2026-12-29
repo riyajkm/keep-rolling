@@ -9,6 +9,7 @@
     sponsoredWait: 5, // seconds before moving past a sponsored clip: 1 to 5, or 0 = random under 5
     speed: 1, // playback speed for Shorts/Reels: 1, 1.25, 1.5 or 2
     stopAfter: { videos: 0, minutes: 0 }, // 0 = no limit
+    breaks: { clips: 0, minutes: 0 }, // show the break card after this many; 0 = off
   };
 
   const POLL_MS = 100;
@@ -257,6 +258,8 @@
   // Short/Reel watched, so time spent elsewhere on the site doesn't count.
   KR.session = { count: 0, startedAt: null, stopped: false };
   KR.refreshControls = () => {}; // replaced by ui.js
+  KR.takeBreakIfDue = () => false; // replaced by watch.js
+  KR.isOnBreak = () => false; // replaced by watch.js
   // resumedSrc: the clip already counted when the last session stopped, so it isn't counted twice.
   KR.resetSession = function (resumedSrc) {
     KR.session = { count: 0, startedAt: null, stopped: false, resumedSrc };
@@ -305,9 +308,10 @@
         console.info('[Keep Rolling] stop-after limit reached');
         return;
       }
+      KR.refreshControls();
+      if (KR.takeBreakIfDue(() => advanceFn(video))) return;
       console.info('[Keep Rolling] advancing');
       advanceFn(video);
-      KR.refreshControls();
     }, delay);
   };
 
@@ -321,7 +325,7 @@
         console.info('[Keep Rolling] tab hidden: auto-next waits until it is visible (background tab, minimized, or window covered)');
       }
       if (!document.hidden) hiddenLogged = false;
-      if (document.hidden || !isActivePage() || KR.session.stopped) return;
+      if (document.hidden || !isActivePage() || KR.session.stopped || KR.isOnBreak()) return;
       const v = findActiveVideo();
       if (!v || !isFinite(v.duration)) return;
       if (KR.session.startedAt == null && !v.paused) KR.session.startedAt = Date.now();
@@ -399,7 +403,7 @@
     const countdown = () => KR.adCountdown || { show() {}, hide() {} }; // from ui.js
 
     setInterval(() => {
-      if (document.hidden || !isPage() || !KR.settings[site].skipSponsored) return countdown().hide();
+      if (document.hidden || KR.isOnBreak() || !isPage() || !KR.settings[site].skipSponsored) return countdown().hide();
       if (isTypingTarget(document.activeElement)) return countdown().hide();
 
       const visibleVideoIn = (el) => [...el.querySelectorAll('video')].find((v) => v.getClientRects().length) || null;

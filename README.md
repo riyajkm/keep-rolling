@@ -12,6 +12,8 @@ It never blocks, mutes or speeds up ads. Ads play until YouTube shows the Skip b
 - **Buttons on the video** in each site's own style: **Auto** (on/off) and **speed** (1x, 1.25x, 1.5x, 2x).
 - **Move past sponsored clips** (off by default, one switch per site). When a Short or Reel shows the site's "Sponsored" label, it moves to the next clip after the wait you choose (1 to 5 seconds, or a random time under 5), which is the same as swiping past it yourself. A pill on the clip counts down ("Ad · next in 3"); click **Stay** to watch that ad instead. English labels only for now. *YouTube Shorts: confirmed on real sponsored Shorts (v0.5.1), including the countdown and **Stay**. Facebook and Instagram Reels: tested only with a "Sponsored" label added to the playing clip, not yet on a real ad, and Facebook is known to scramble its label, so they may miss some. If one is missed, please [open an issue](../../issues) with the site and a screenshot.*
 - **Stop after N videos or M minutes.** It finishes the current clip and pauses; the Auto button shows **Done**. Click it to keep going.
+- **Take a break** every N clips or M minutes of Shorts and Reels (off by default). A full-screen card shows how much you've watched and offers **Close this tab**. **Keep watching** unlocks after 5 seconds, then 10, then 15 for later breaks that day. It counts clips you swipe to yourself too, across all three sites.
+- **Watch history:** clips and time per site, for today and the last 7 days.
 - **Keyboard shortcuts:** <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd> turns Auto on/off, <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> changes speed.
 - It won't move on if you paused the video, are typing, or the tab is in the background.
 
@@ -28,13 +30,13 @@ Works in Chrome and other Chromium browsers (Edge, Brave).
 
 | Permission | Why |
 |---|---|
-| `storage` | Saves your settings in your browser. |
+| `storage` | Saves your settings and watch history in your browser. |
 | `debugger` | YouTube ignores clicks sent by scripts, so Keep Rolling briefly attaches to the YouTube tab to send one real mouse click on **Skip** (or **Yes** on "Continue watching?"), then detaches. Chrome shows a "started debugging this browser" bar for a moment when this happens. |
 | Site access to youtube.com, instagram.com, facebook.com | To run on those pages only. |
 
 ## Privacy
 
-Keep Rolling has no server, no analytics and no accounts. Nothing you watch or set leaves your browser.
+Keep Rolling has no server, no analytics and no accounts. Nothing you watch or set leaves your browser. Watch history is only dates, sites, clip counts and times, kept for 30 days. It never includes links, titles or accounts, and you can clear it in the popup.
 
 ## When a site changes
 

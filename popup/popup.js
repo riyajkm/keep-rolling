@@ -14,19 +14,21 @@
 
   // Opened in a tab (Options page) rather than the toolbar popup.
   if (globalThis.chrome && chrome.tabs && chrome.tabs.getCurrent) {
-    chrome.tabs.getCurrent((tab) => { if (tab) document.body.classList.add('in-tab'); });
+    chrome.tabs.getCurrent((tab) => {
+      if (!tab) return;
+      document.body.classList.add('in-tab');
+      for (const page of document.querySelectorAll('.page')) page.hidden = false; // room for everything
+    });
   }
 
-  const SPEEDS = [1, 1.25, 1.5, 2]; // same steps as the on-video button (content/ui.js)
-  const speedEl = document.getElementById('speed');
-  const slower = document.getElementById('slower');
-  const faster = document.getElementById('faster');
   const savedEl = document.getElementById('saved');
   let savedTimer = 0;
 
   function start(stored) {
     let settings = KR.mergeSettings(KR.DEFAULTS, stored);
-    const controls = document.querySelectorAll('[data-path]');
+    const controls = document.querySelectorAll('input[data-path], select[data-path]');
+    const steppers = document.querySelectorAll('.stepper');
+    const stepsOf = (el) => el.dataset.steps.split(',').map(Number);
     const save = () => {
       chrome.storage.local.set({ settings });
       savedEl.textContent = 'Saved';
@@ -52,19 +54,26 @@
         }
         el.value = String(value);
       }
-      speedEl.textContent = `${settings.speed}x`;
-      slower.disabled = settings.speed <= SPEEDS[0];
-      faster.disabled = settings.speed >= SPEEDS[SPEEDS.length - 1];
+      for (const el of steppers) {
+        const steps = stepsOf(el);
+        const value = getPath(settings, el.dataset.path);
+        el.querySelector('output').textContent = `${value}${el.dataset.suffix}`;
+        el.querySelector('[data-step="-1"]').disabled = value <= steps[0];
+        el.querySelector('[data-step="1"]').disabled = value >= steps[steps.length - 1];
+      }
     };
 
-    const stepSpeed = (dir) => {
-      const i = SPEEDS.indexOf(Number(settings.speed)) + dir;
-      settings.speed = SPEEDS[Math.min(SPEEDS.length - 1, Math.max(0, i))];
-      render();
-      save();
-    };
-    slower.addEventListener('click', () => stepSpeed(-1));
-    faster.addEventListener('click', () => stepSpeed(1));
+    for (const el of steppers) {
+      el.addEventListener('click', (e) => {
+        const button = e.target.closest('[data-step]');
+        if (!button) return;
+        const steps = stepsOf(el);
+        const i = steps.indexOf(getPath(settings, el.dataset.path)) + Number(button.dataset.step);
+        setPath(settings, el.dataset.path, steps[Math.min(steps.length - 1, Math.max(0, i))]);
+        render();
+        save();
+      });
+    }
 
     for (const el of controls) {
       el.addEventListener('change', () => {
@@ -87,11 +96,77 @@
     document.getElementById('options').addEventListener('click', () => chrome.runtime.openOptionsPage());
   }
 
+  // ---------- Sub-pages ----------
+
+  let openedFrom = null;
+  function showPage(name) {
+    for (const page of document.querySelectorAll('.page')) page.hidden = page.dataset.page !== name;
+    if (name === 'main') { if (openedFrom) openedFrom.focus(); } else document.querySelector(`[data-page="${name}"] .back`).focus();
+  }
+  for (const row of document.querySelectorAll('[data-open]')) {
+    row.addEventListener('click', () => { openedFrom = row; showPage(row.dataset.open); });
+  }
+  for (const back of document.querySelectorAll('.back')) back.addEventListener('click', () => showPage('main'));
+
+  // ---------- Watch history ----------
+
+  const U = globalThis.KRUsage;
+  const describe = (s) => (s.clips || s.seconds ? `${U.formatClips(s.clips)} · ${U.formatTime(s.seconds)}` : 'None');
+
+  function renderUsage(usage) {
+    const now = Date.now();
+    const today = U.summary(usage, now);
+    document.getElementById('today').textContent = `${U.formatClips(today.clips)} · ${U.formatTime(today.seconds)}`;
+    for (const out of document.querySelectorAll('[data-site]')) out.textContent = describe(today.sites[out.dataset.site]);
+    document.getElementById('breaks').textContent = `${today.breaks} ${today.breaks === 1 ? 'break' : 'breaks'}`;
+
+    const rows = U.lastDays(usage, now, 7).map((d, i) => {
+      const row = document.createElement('div');
+      row.className = 'row';
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+      use.setAttribute('href', '#i-calendar');
+      svg.append(use);
+      const name = document.createElement('span');
+      name.textContent = i === 0 ? 'Today' : i === 1 ? 'Yesterday'
+        : d.date.toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'short' });
+      const out = document.createElement('output');
+      out.textContent = describe(d);
+      row.append(svg, name, out);
+      return row;
+    });
+    document.getElementById('week').replaceChildren(...rows);
+  }
+
+  // Clearing can't be undone, so it takes a second click.
+  const clear = document.getElementById('clear');
+  const clearLabel = clear.querySelector('span');
+  let clearTimer = 0;
+  clear.addEventListener('click', () => {
+    clearTimeout(clearTimer);
+    if (clear.dataset.sure) {
+      chrome.runtime.sendMessage({ type: 'kr-clear-usage' });
+      delete clear.dataset.sure;
+      clearLabel.textContent = 'History cleared';
+    } else {
+      clear.dataset.sure = 'yes';
+      clearLabel.textContent = 'Click again to clear all history';
+    }
+    clearTimer = setTimeout(() => { delete clear.dataset.sure; clearLabel.textContent = 'Clear history'; }, 4000);
+  });
+
   // Works in the extension, and with a stub when previewed as a plain file.
   if (globalThis.chrome && chrome.storage && chrome.storage.local) {
-    chrome.storage.local.get('settings', (data) => start(data && data.settings));
+    chrome.storage.local.get(['settings', 'usage'], (data) => {
+      start(data && data.settings);
+      renderUsage(data && data.usage);
+    });
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === 'local' && changes.usage) renderUsage(changes.usage.newValue);
+    });
   } else {
     globalThis.chrome = { storage: { local: { set() {} }, onChanged: { addListener() {} } }, tabs: { create() {} } };
     start(undefined);
+    renderUsage(undefined);
   }
 })();

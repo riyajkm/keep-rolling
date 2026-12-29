@@ -1,6 +1,9 @@
-// Keep Rolling — background: sends a genuine mouse click for YouTube's Skip button.
+// Keep Rolling — background: saves watch totals, and sends a genuine mouse click for
+// YouTube's Skip button.
 // YouTube ignores script clicks, so we briefly attach Chrome's debugger to the tab,
 // press/release the mouse at the button's centre, and detach straight away.
+
+importScripts('content/usage.js');
 
 const busy = new Set(); // tabIds with a click in progress
 
@@ -38,7 +41,32 @@ chrome.commands.onCommand.addListener((command, tab) => {
   }
 });
 
+// The only place that writes watch totals. Updates run one at a time, so two tabs can't
+// overwrite each other. Everything lives in storage, as Chrome stops this worker when idle.
+let usageQueue = Promise.resolve();
+function updateUsage(change) {
+  usageQueue = usageQueue.then(async () => {
+    const { usage } = await chrome.storage.local.get('usage');
+    await chrome.storage.local.set({ usage: change(usage) });
+  }).catch((err) => console.warn('[Keep Rolling] could not save watch time', err));
+  return usageQueue;
+}
+
+const usageMessages = {
+  'kr-usage': (msg) => updateUsage((u) => KRUsage.addUsage(u, msg, Date.now())),
+  'kr-break-done': () => updateUsage((u) => KRUsage.endRun(u, Date.now())),
+  'kr-clear-usage': () => updateUsage(() => ({ days: {} })),
+};
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (msg && Object.hasOwn(usageMessages, msg.type)) {
+    usageMessages[msg.type](msg).then(() => sendResponse({ ok: true }));
+    return true; // async response
+  }
+  if (msg && msg.type === 'kr-close-tab' && sender.tab && sender.tab.id != null) {
+    chrome.tabs.remove(sender.tab.id).catch(() => {});
+    return false;
+  }
   if (msg && msg.type === 'kr-trusted-click' && sender.tab && sender.tab.id != null) {
     // Only act for YouTube tabs.
     if (!/^https:\/\/www\.youtube\.com\//.test(sender.tab.url || '')) return false;

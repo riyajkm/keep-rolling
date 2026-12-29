@@ -2,6 +2,11 @@
 
 Versions follow [semantic versioning](https://semver.org): new features raise the middle number, fixes raise the last one.
 
+## 0.6.0 (2026-12-29)
+- Watch history: clips and time per site, today and for the last 7 days. Kept on this device only.
+- Breaks: after the number of clips or minutes you choose, a full-screen card shows what you've watched, with **Close this tab** and **Keep watching** after a short wait. Off by default.
+- The popup has sub-pages for history, YouTube videos and sponsored clips.
+
 ## 0.5.3 (2026-12-29)
 - New popup and Options page in the style of Chrome's main menu, in light and dark.
 - Choose how long to wait before moving past a sponsored clip: 1 to 5 seconds, or random under 5.

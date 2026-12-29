@@ -21,6 +21,7 @@
     // Move past sponsored Reels after the chosen wait (opt-in).
     KR.watchSponsored({ site: 'facebook', isPage: isReelsPage, likeSel: LIKE, advance: nextReel });
 
+    KR.watchUsage({ site: 'facebook', isPage: isReelsPage });
     KR.mountControls({ site: 'facebook', feature: 'reels', isPage: isReelsPage, likeSel: LIKE, commentSel: COMMENT });
   });
 })();

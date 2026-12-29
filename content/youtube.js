@@ -156,6 +156,7 @@
       advance: nextShort,
     });
 
+    KR.watchUsage({ site: 'youtube', isPage: isShortsPage });
     KR.mountControls({ site: 'youtube', feature: 'shorts', isPage: isShortsPage, likeSel: LIKE, commentSel: COMMENT });
   });
 })();
