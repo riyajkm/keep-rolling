@@ -1,125 +1,146 @@
+/* Styled after Chrome's main (three-dot) menu: outlined tiles, tinted groups, line icons.
+   Extensions can't read the user's Chrome theme colour, so this uses Chrome's teal look. */
 :root {
-  --bg: #ffffff;
-  --ink: #1e2430;
-  --muted: #5d6675;
-  --line: #e3e6eb;
-  --field: #f1f3f6;
-  --accent: #f5b700;      /* film-leader amber */
-  --accent-ink: #1e2430;
-  --yt: #ff0033;
-  --ig: #e1306c;
-  --fb: #0866ff;
+  --page: #ffffff;
+  --ink: #171d1e;
+  --row-ink: #0f3a42;
+  --muted: #4a5456;
+  --accent: #006876;
+  --banner: #a5eeff;
+  --on-banner: #001f25;
+  --tinted: #e2f3f7;
+  --group: #eff3f4;
+  --control: #d2e3e7;
+  --outline: #6f797b;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1b2029;
-    --ink: #eef1f5;
-    --muted: #9aa3b2;
-    --line: #2c3340;
-    --field: #242b36;
-    --accent: #ffc531;
-    --accent-ink: #1b2029;
+    --page: #171d1e;
+    --ink: #dee3e5;
+    --row-ink: #cde7ed;
+    --muted: #c2c7c9;
+    --accent: #75d4e6;
+    --banner: #004e59;
+    --on-banner: #cde7ed;
+    --tinted: #11292e;
+    --group: #1e2729;
+    --control: #273f44;
+    --outline: #637b80;
   }
 }
 
 * { box-sizing: border-box; }
 
+/* Toolbar popup: kept under Chrome's 600px height limit. */
 body {
-  margin: 0 auto;
-  width: 320px;
-  padding: 14px 16px 12px;
-  font: 13px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  background: var(--bg);
+  --row: 32px;
+  margin: 0;
+  width: 368px;
+  padding: 12px 12px 6px;
+  font: 500 12px/18px Roboto, "Segoe UI", system-ui, sans-serif;
+  background: var(--page);
   color: var(--ink);
 }
-/* Opened as the Options page in a tab */
-body.in-tab { margin-top: 32px; border: 1px solid var(--line); border-radius: 12px; }
 
-/* Header */
-.top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-.reel { width: 26px; height: 26px; flex: none; fill: none; stroke: var(--ink); stroke-width: 2; }
-.reel .hub { fill: var(--accent); stroke: none; }
-h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
-.saved { margin-left: auto; font-size: 12px; color: var(--muted); }
+svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor;
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.defs { display: none; }
 
-/* Sites */
-.site { padding: 7px 0; border-top: 1px solid var(--line); }
-h2 {
-  display: flex; align-items: center; gap: 8px;
-  margin: 0 0 4px; font-size: 13px; font-weight: 650;
+.banner {
+  display: flex; align-items: center; gap: 12px;
+  height: 36px; padding: 0 14px 0 18px; border-radius: 12px;
+  background: var(--banner); color: var(--on-banner);
 }
-.dot { width: 8px; height: 8px; border-radius: 50%; }
-.dot.yt { background: var(--yt); }
-.dot.ig { background: var(--ig); }
-.dot.fb { background: var(--fb); }
+h1 { margin: 0; font: inherit; font-size: 13px; }
+.saved { margin-left: auto; }
 
-.row {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 3px 0 3px 16px; cursor: pointer;
+h2 { display: flex; align-items: center; margin: 0; height: 30px; font-size: 13px; font-weight: 600; }
+.hint { font-weight: 400; color: var(--muted); }
+h2 .hint { margin-left: auto; padding-right: 14px; font-size: 12px; }
+.row .hint { margin-left: 6px; }
+
+.heading { display: flex; align-items: center; justify-content: space-between; }
+.heading select { margin-right: 8px; }
+
+/* Tiles: filled when on, outlined when off */
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tile {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px; height: 54px; border: 1px solid var(--outline); border-radius: 12px;
+  color: var(--accent); cursor: pointer; transition: background-color .1s;
 }
-.row span { color: var(--ink); }
+.tile input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.tile:has(:checked) { background: var(--banner); border-color: var(--banner); color: var(--on-banner); }
+.tile:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* Switch */
+/* Groups of rows; neighbouring groups join up with a thin gap, as in Chrome */
+.group { padding: 4px 0; border-radius: 12px; background: var(--group); color: var(--ink); overflow: hidden; }
+.group.tinted { background: var(--tinted); color: var(--row-ink); }
+.group:has(+ .group) { border-end-start-radius: 4px; border-end-end-radius: 4px; }
+.group + .group { margin-top: 2px; border-start-start-radius: 4px; border-start-end-radius: 4px; }
+
+.row { display: flex; align-items: center; gap: 8px; min-height: var(--row); padding: 0 14px 0 18px; }
+.row > span { flex: 1; margin-left: 8px; white-space: nowrap; }
+.row.tall { min-height: 34px; }
+label.row { cursor: pointer; }
+label.row:hover, .tile:not(:has(:checked)):hover, footer button:hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
 .switch {
-  appearance: none; flex: none; margin: 0; cursor: pointer;
-  width: 34px; height: 20px; border-radius: 10px;
-  background: var(--line); position: relative; transition: background-color .15s;
+  appearance: none; flex: none; position: relative;
+  width: 26px; height: 16px; margin: 0; cursor: pointer;
+  border: 1px solid var(--outline); border-radius: 8px;
+  background: none; transition: background-color .1s, border-color .1s;
 }
 .switch::after {
-  content: ""; position: absolute; top: 2px; left: 2px;
-  width: 16px; height: 16px; border-radius: 50%;
-  background: var(--bg); box-shadow: 0 1px 2px rgba(0, 0, 0, .25);
-  transition: transform .15s;
+  content: ""; position: absolute; top: 3px; left: 3px;
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--outline); transition: transform .1s, background-color .1s;
 }
-.switch:checked { background: var(--accent); }
-.switch:checked::after { transform: translateX(14px); background: var(--accent-ink); }
+.switch:checked { background: var(--accent); border-color: var(--accent); }
+.switch:checked::after { transform: translateX(10px) scale(1.5); background: var(--page); }
 
-/* Playback */
-.tuning { border-top: 1px solid var(--line); padding-top: 10px; }
-fieldset { border: 0; margin: 0 0 10px; padding: 0; min-width: 0; }
-legend, .legend { padding: 0; margin: 0 0 6px; font-weight: 650; }
+/* Speed stepper, like Chrome's Zoom row */
+.round {
+  display: grid; place-items: center; width: 28px; height: 28px; padding: 0;
+  border: 0; border-radius: 50%; background: var(--control); color: inherit; cursor: pointer;
+}
+.round svg { width: 16px; height: 16px; }
+.round:hover { background: color-mix(in srgb, currentColor 12%, var(--control)); }
+.round:disabled { opacity: .4; cursor: default; }
+output { min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; }
 
-.seg { display: grid; grid-template-columns: repeat(4, 1fr); }
-.seg legend { grid-column: 1 / -1; }
-.seg label { position: relative; }
-.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.seg span {
-  display: block; padding: 6px 0; text-align: center; cursor: pointer;
-  background: var(--field); font-variant-numeric: tabular-nums;
-  border-right: 1px solid var(--bg);
+select {
+  appearance: none; flex: none; height: 24px; margin-right: -6px;
+  padding: 0 20px 0 8px; border: 0; border-radius: 8px; cursor: pointer;
+  font: inherit; font-weight: 400; text-align: right; text-align-last: right; color: var(--muted);
+  background: no-repeat right 5px center / 10px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6' fill='none' stroke='%237f8b8e' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
 }
-.seg label:first-of-type span { border-radius: 8px 0 0 8px; }
-.seg label:last-of-type span { border-radius: 0 8px 8px 0; border-right: 0; }
-.seg input:checked + span { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
-.seg input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: -2px; }
+select:hover { background-color: var(--control); }
+option { background: var(--group); color: var(--ink); }
 
-.stop { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.stop .legend { grid-column: 1 / -1; margin: 0; }
-.stepper {
-  display: grid; grid-template-columns: 30px 1fr 30px; align-items: center;
-  background: var(--field); border-radius: 8px;
+footer { display: flex; justify-content: space-between; padding-top: 6px; }
+footer button {
+  display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px;
+  border: 0; border-radius: 8px; background: none; color: var(--accent); font: inherit; cursor: pointer;
 }
-.stepper button {
-  height: 30px; border: 0; background: none; color: var(--ink);
-  font-size: 16px; cursor: pointer; border-radius: 8px;
-}
-.stepper button:hover { background: var(--line); }
-.stepper output { text-align: center; font-variant-numeric: tabular-nums; }
-.stepper output.off { color: var(--muted); }
-.caption { margin: 4px 0 0; text-align: center; font-size: 12px; color: var(--muted); }
 
-/* Footer */
-.keys {
-  display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center;
-  margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line);
-  font-size: 12px; color: var(--muted);
-}
-kbd {
-  font: inherit; font-size: 11px; padding: 0 4px; border-radius: 4px;
-  border: 1px solid var(--line); background: var(--field); color: var(--ink);
-}
-.keys a { margin-left: auto; color: var(--ink); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.row :focus-visible { outline-offset: 1px; }
 
-:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+/* Options page in a tab: the same menu, roomier and centred. */
+body.in-tab { --row: 40px; width: auto; max-width: 560px; margin: 0 auto; padding: 32px 16px; font-size: 13px; }
+.in-tab .banner { height: 48px; }
+.in-tab h1, .in-tab h2 { font-size: 14px; }
+.in-tab h2 { height: 48px; padding-top: 12px; }
+.in-tab .heading select { margin-top: 12px; }
+.in-tab .tile { height: 68px; }
+.in-tab .row.tall { min-height: 48px; }
+.in-tab select { height: 30px; }
+.in-tab footer { padding-top: 12px; }
+.in-tab #options { display: none; }
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

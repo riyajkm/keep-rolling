@@ -127,7 +127,7 @@
       },
     });
 
-    // 4. Move past sponsored Shorts after 5 seconds (opt-in).
+    // 4. Move past sponsored Shorts after the chosen wait (opt-in).
     KR.watchSponsored({
       site: 'youtube',
       isPage: isShortsPage,

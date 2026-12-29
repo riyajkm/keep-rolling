@@ -1,7 +1,7 @@
 # Keep Rolling: product marketing context
 
 ## Product
-Free, open-source Chrome extension (MIT) for hands-free short videos. When a YouTube Short, Instagram Reel or Facebook Reel ends, it moves to the next one. On-video **Auto** and **speed** buttons, stop after N videos or M minutes, keyboard shortcuts. Optional: swipe past "Sponsored" clips after 5 s (off by default).
+Free, open-source Chrome extension (MIT) for hands-free short videos. When a YouTube Short, Instagram Reel or Facebook Reel ends, it moves to the next one. On-video **Auto** and **speed** buttons, stop after N videos or M minutes, keyboard shortcuts. Optional: swipe past "Sponsored" clips after 1 to 5 s or a random time under 5 s (off by default).
 
 Two editions:
 - **Chrome Web Store** (from v0.5.2): no `debugger` permission, so no YouTube ad Skip click and no "Continue watching?" answer. Decided 2026-12-16 to pass store review (least-privilege and single-purpose rules).

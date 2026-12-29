@@ -164,3 +164,66 @@ test('isTypingTarget recognises editable elements', () => {
   assert.strictEqual(KR.isTypingTarget({ tagName: 'DIV', isContentEditable: false }), false);
   assert.strictEqual(KR.isTypingTarget(null), false);
 });
+
+// Runs scheduleAdvance against a stand-in page where `clip` has just ended.
+async function finishClip(src) {
+  const clip = {
+    currentSrc: src, isConnected: true, paused: true, ended: true, pause() {},
+    getBoundingClientRect: () => ({ left: 0, top: 0, right: 100, bottom: 100, width: 100, height: 100 }),
+  };
+  Object.assign(globalThis, {
+    innerWidth: 100, innerHeight: 100,
+    document: { hidden: false, activeElement: null, querySelectorAll: () => [clip] },
+  });
+  let advanced = false;
+  try {
+    KR.scheduleAdvance(clip, () => { advanced = true; }, () => true);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  } finally {
+    delete globalThis.document;
+    delete globalThis.innerWidth;
+    delete globalThis.innerHeight;
+  }
+  return advanced;
+}
+
+test('stop after 3 videos plays exactly 3 clips, and 3 more after resuming', async () => {
+  KR.settings = KR.mergeSettings(KR.DEFAULTS, { delayMs: 0, stopAfter: { videos: 3 } });
+  KR.resetSession();
+  assert.strictEqual(await finishClip('a'), true);
+  assert.strictEqual(await finishClip('b'), true);
+  assert.strictEqual(await finishClip('c'), false);
+  assert.strictEqual(KR.session.stopped, true);
+
+  // Resuming on the finished clip moves on without counting it again.
+  KR.resetSession('c');
+  assert.strictEqual(await finishClip('c'), true);
+  assert.strictEqual(await finishClip('d'), true);
+  assert.strictEqual(await finishClip('e'), true);
+  assert.strictEqual(await finishClip('f'), false);
+});
+
+test('sponsored wait: defaults to 5 seconds and can be set to 1-5', () => {
+  assert.strictEqual(KR.mergeSettings(KR.DEFAULTS, {}).sponsoredWait, 5);
+  const base = { enabled: true, sponsored: true, paused: false, alreadySkipped: false };
+  assert.strictEqual(KR.shouldSkipSponsored({ ...base, currentTime: 2.1, wait: 2 }), true);
+  assert.strictEqual(KR.shouldSkipSponsored({ ...base, currentTime: 1.9, wait: 2 }), false);
+  const pick = KR.sponsoredWaitPicker();
+  for (const s of [1, 2, 3, 4, 5]) assert.strictEqual(pick('clip', s), s);
+});
+
+test('sponsored wait: random stays from 1 up to under 5 seconds', () => {
+  assert.strictEqual(KR.sponsoredWaitPicker(() => 0)('clip', 0), 1);
+  const longest = KR.sponsoredWaitPicker(() => 0.999999)('clip', 0);
+  assert.ok(longest > 4 && longest < 5);
+});
+
+test('sponsored wait: random is picked once per clip, and again for the next one', () => {
+  const rolls = [0.1, 0.8, 0.4];
+  const pick = KR.sponsoredWaitPicker(() => rolls.shift());
+  const first = pick('a', 0);
+  assert.strictEqual(pick('a', 0), first);
+  const second = pick('b', 0);
+  assert.notStrictEqual(second, first);
+  assert.strictEqual(pick('b', 3), 3); // changing the setting applies straight away
+});

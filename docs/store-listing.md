@@ -1,6 +1,6 @@
-# Chrome Web Store listing draft (v0.5.2, store build)
+# Chrome Web Store listing draft (v0.5.3, store build)
 
-Package: `dist/keep-rolling-v0.5.2-store.zip` (built with `node scripts/build-store.mjs`; permissions: `storage` only, plus host access to youtube.com, instagram.com, facebook.com).
+Package: `dist/keep-rolling-v0.5.3-store.zip` (built with `node scripts/build-store.mjs`; permissions: `storage` only, plus host access to youtube.com, instagram.com, facebook.com).
 
 ## Store listing
 
@@ -22,7 +22,7 @@ What it does:
 • Stop when you want. Stop after a number of videos or minutes. It finishes the current clip and pauses.
 • Keyboard shortcuts. Alt+Shift+A turns Auto on/off, Alt+Shift+S changes speed.
 • Keep Autoplay on for regular YouTube videos.
-• Optional, off by default: move past clips labelled "Sponsored" after 5 seconds, the same as swiping past them yourself. A countdown shows on the clip, and Stay lets you watch it instead. Ads are never blocked, muted or sped up.
+• Optional, off by default: move past clips labelled "Sponsored" after 1 to 5 seconds, or a random time under 5, the same as swiping past them yourself. A countdown shows on the clip, and Stay lets you watch it instead. Ads are never blocked, muted or sped up.
 
 It won't move on if you paused the video, are typing, or the tab is in the background.
 

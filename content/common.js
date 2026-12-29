@@ -6,11 +6,13 @@
     instagram: { reels: true, skipSponsored: false },
     facebook: { reels: true, skipSponsored: false },
     delayMs: 1000,
+    sponsoredWait: 5, // seconds before moving past a sponsored clip: 1 to 5, or 0 = random under 5
     speed: 1, // playback speed for Shorts/Reels: 1, 1.25, 1.5 or 2
     stopAfter: { videos: 0, minutes: 0 }, // 0 = no limit
   };
 
   const POLL_MS = 100;
+  const SPONSORED_POLL_MS = 200;
   const COOLDOWN_MS = 3000;
   const NEAR_END_S = 0.35; // move on just before the end so the clip never replays
 
@@ -45,7 +47,7 @@
     return false;
   }
 
-  const SPONSORED_WAIT_S = 5;
+  const SPONSORED_WAIT_S = 5; // default, and the most the setting allows
 
   // The site's own ad badge: "Sponsored" or "Ad", alone or followed by a separator
   // ("Sponsored · Brand", "Ad · 0:15"). Hidden zero-width characters and non-breaking
@@ -57,9 +59,23 @@
     return /^(sponsored|ad)(\s*[·•|:\-–]\s*.*)?$/i.test(t);
   }
 
-  // Move past a sponsored clip once it has played SPONSORED_WAIT_S seconds, once per clip.
-  function shouldSkipSponsored({ enabled, sponsored, currentTime, paused, alreadySkipped }) {
-    return Boolean(enabled && sponsored && !paused && !alreadySkipped && currentTime >= SPONSORED_WAIT_S);
+  // Returns pick(clip, setting): the seconds to wait on this clip. Random (0) gives 1 to 4.5,
+  // so it stays under 5 even with polling lag. Chosen once per clip so its countdown doesn't jump around.
+  function sponsoredWaitPicker(random = Math.random) {
+    let last = {};
+    return (clip, setting) => {
+      if (last.clip !== clip || last.setting !== setting) {
+        const seconds = Number(setting);
+        const wait = seconds === 0 ? 1 + random() * 3.5 : Math.min(SPONSORED_WAIT_S, Math.max(1, seconds || SPONSORED_WAIT_S));
+        last = { clip, setting, wait };
+      }
+      return last.wait;
+    };
+  }
+
+  // Move past a sponsored clip once it has played for `wait` seconds, once per clip.
+  function shouldSkipSponsored({ enabled, sponsored, currentTime, paused, alreadySkipped, wait = SPONSORED_WAIT_S }) {
+    return Boolean(enabled && sponsored && !paused && !alreadySkipped && currentTime >= wait);
   }
 
   function isNearEnd(currentTime, duration, paused) {
@@ -194,7 +210,7 @@
 
   const KR = {
     DEFAULTS, mergeSettings, isLoopRestart, evaluateTick, markStayed, limitReached, isTypingTarget,
-    isSponsoredLabel, shouldSkipSponsored,
+    isSponsoredLabel, shouldSkipSponsored, sponsoredWaitPicker,
     isClickable, findActiveVideo, mostVisible, scrollToNext, pressKey, clickFirst,
     settings: mergeSettings(DEFAULTS, undefined),
     // Real clicks (ad Skip, "Continue watching?") need the debugger permission.
@@ -241,8 +257,9 @@
   // Short/Reel watched, so time spent elsewhere on the site doesn't count.
   KR.session = { count: 0, startedAt: null, stopped: false };
   KR.refreshControls = () => {}; // replaced by ui.js
-  KR.resetSession = function () {
-    KR.session = { count: 0, startedAt: null, stopped: false };
+  // resumedSrc: the clip already counted when the last session stopped, so it isn't counted twice.
+  KR.resetSession = function (resumedSrc) {
+    KR.session = { count: 0, startedAt: null, stopped: false, resumedSrc };
     KR.refreshControls();
   };
 
@@ -277,6 +294,9 @@
       if (isActivePage && !isActivePage()) return stay('not on a Shorts/Reels page, or turned off');
       if (isTypingTarget(document.activeElement)) return stay('you are typing');
       if (findActiveVideo() !== video) return stay('another video is now the main one on screen');
+      // This clip is finished, so it counts toward the limit.
+      if (!src || KR.session.resumedSrc !== src) KR.session.count += 1;
+      KR.session.resumedSrc = undefined;
       // Stop-after limit: finish here, leave the video paused on its last frame.
       if (limitReached(KR.session, KR.settings.stopAfter, Date.now())) {
         KR.session.stopped = true;
@@ -287,7 +307,6 @@
       }
       console.info('[Keep Rolling] advancing');
       advanceFn(video);
-      KR.session.count += 1;
       KR.refreshControls();
     }, delay);
   };
@@ -364,7 +383,7 @@
     return '';
   };
 
-  // Moves past sponsored clips after 5 seconds: playback time for video ads,
+  // Moves past sponsored clips after the chosen wait (settings.sponsoredWait): playback time for video ads,
   // time on screen for image ads (no video).
   //   activeScope(): optional, the site's "current clip" element (e.g. YouTube's active Short)
   //   findAd():      optional, returns the on-screen ad element when the site renders ads
@@ -373,6 +392,7 @@
     const skipped = new WeakSet(); // scope elements / clip keys already handled
     const skippedSrc = new WeakMap(); // video -> src already skipped
     const firstSeen = new WeakMap(); // scope -> when it was first seen as sponsored (image ads)
+    const pickWait = sponsoredWaitPicker();
     let lastLogged = null;
     let prevScope = null;
 
@@ -432,9 +452,11 @@
         skipped.add(scope);
         firstSeen.delete(scope);
       };
-      const go = shouldSkipSponsored({ enabled: true, sponsored: true, currentTime: elapsed, paused, alreadySkipped });
+      // Sites reuse one <video> for several clips, so its source identifies the clip.
+      const wait = pickWait(hasVideo ? video.currentSrc : scope, KR.settings.sponsoredWait);
+      const go = shouldSkipSponsored({ enabled: true, sponsored: true, currentTime: elapsed, paused, alreadySkipped, wait });
       if (!go) {
-        countdown().show(video || scope, SPONSORED_WAIT_S - elapsed, paused, () => {
+        countdown().show(video || scope, wait - elapsed, paused, () => {
           markHandled();
           console.info('[Keep Rolling] staying on this sponsored clip');
         });
@@ -444,7 +466,7 @@
       countdown().hide();
       console.info('[Keep Rolling] moving past a sponsored clip');
       advance(video || scope);
-    }, 500);
+    }, SPONSORED_POLL_MS);
   };
 
   globalThis.KR = KR;

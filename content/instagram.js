@@ -19,7 +19,7 @@
       onEnd: nextReel,
     });
 
-    // Move past sponsored Reels after 5 seconds (opt-in).
+    // Move past sponsored Reels after the chosen wait (opt-in).
     KR.watchSponsored({ site: 'instagram', isPage: isReelsPage, likeSel: LIKE, advance: nextReel });
 
     KR.mountControls({ site: 'instagram', feature: 'reels', isPage: isReelsPage, likeSel: LIKE, commentSel: COMMENT });

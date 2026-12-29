@@ -4,83 +4,120 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Keep Rolling</title>
+  <link rel="icon" href="../icons/icon48.png">
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <header class="top">
-    <svg class="reel" viewBox="0 0 32 32" aria-hidden="true">
-      <circle cx="16" cy="16" r="13"/>
-      <circle cx="16" cy="9.5" r="3"/><circle cx="16" cy="22.5" r="3"/>
-      <circle cx="9.5" cy="16" r="3"/><circle cx="22.5" cy="16" r="3"/>
-      <circle cx="16" cy="16" r="1.4" class="hub"/>
-    </svg>
+  <!-- Line icons on a 24px grid. Generic shapes, not the sites' logos. -->
+  <svg class="defs" aria-hidden="true">
+    <symbol id="i-shorts" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M10.5 9v6l4.5-3z"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3.5l1.5-3h6l1.5 3H20v11H4z"/><circle cx="12" cy="13" r="3"/></symbol>
+    <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c0-3.2 2.2-5 5.500-5s5.500 1.800 5.500 5z"/><path d="M15.500 5.800a3 3 0 0 1 0 5.400M17 14.300c2.200.6 3.500 2.200 3.500 4.700"/></symbol>
+    <symbol id="i-skip" viewBox="0 0 24 24"><path d="M6 6v12l9-6zM18 6v12"/></symbol>
+    <symbol id="i-autoplay" viewBox="0 0 24 24"><path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300L19.500 9M19.500 4.500V9H15"/><path d="M10.500 9.500v5l4-2.500z"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8.500 10.500l2.500 2.500 4.500-4.500"/></symbol>
+    <symbol id="i-speed" viewBox="0 0 24 24"><path d="M5.500 18a8.500 8.500 0 1 1 13 0M12 14l4-4.500"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M10 9v6M14 9v6"/></symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.500" r="7.500"/><path d="M12 9.500v4l2.500 1.500M9.500 3h5"/></symbol>
+    <symbol id="i-keys" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8.500 14h7"/></symbol>
+    <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h8M16 7h4M4 17h4M12 17h8"/><circle cx="14" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></symbol>
+  </svg>
+
+  <header class="banner">
+    <img src="../icons/icon48.png" width="20" height="20" alt="">
     <h1>Keep Rolling</h1>
     <span class="saved" id="saved" role="status" aria-live="polite"></span>
   </header>
 
-  <section class="sites" aria-label="Sites">
-    <div class="site">
-      <h2><span class="dot yt" aria-hidden="true"></span>YouTube</h2>
-      <label class="row"><span>Next Short when one ends</span><input type="checkbox" class="switch" data-path="youtube.shorts"></label>
-      <label class="row" data-needs="debugger"><span>Click “Skip” on ads</span><input type="checkbox" class="switch" data-path="youtube.skipAds"></label>
-      <label class="row"><span>Keep Autoplay on</span><input type="checkbox" class="switch" data-path="youtube.autoplay"></label>
-      <label class="row" data-needs="debugger"><span>Answer “Continue watching?”</span><input type="checkbox" class="switch" data-path="youtube.keepWatching"></label>
-      <label class="row"><span>Move past sponsored Shorts after 5s</span><input type="checkbox" class="switch" data-path="youtube.skipSponsored"></label>
-    </div>
-    <div class="site">
-      <h2><span class="dot ig" aria-hidden="true"></span>Instagram</h2>
-      <label class="row"><span>Next Reel when one ends</span><input type="checkbox" class="switch" data-path="instagram.reels"></label>
-      <label class="row"><span>Move past sponsored Reels after 5s</span><input type="checkbox" class="switch" data-path="instagram.skipSponsored"></label>
-    </div>
-    <div class="site">
-      <h2><span class="dot fb" aria-hidden="true"></span>Facebook</h2>
-      <label class="row"><span>Next Reel when one ends</span><input type="checkbox" class="switch" data-path="facebook.reels"></label>
-      <label class="row"><span>Move past sponsored Reels after 5s</span><input type="checkbox" class="switch" data-path="facebook.skipSponsored"></label>
-    </div>
-  </section>
-
-  <section class="tuning" aria-label="Playback">
-    <fieldset class="seg" data-key="speed">
-      <legend>Speed on Shorts and Reels</legend>
-      <label><input type="radio" name="speed" value="1"><span>1x</span></label>
-      <label><input type="radio" name="speed" value="1.25"><span>1.25x</span></label>
-      <label><input type="radio" name="speed" value="1.5"><span>1.5x</span></label>
-      <label><input type="radio" name="speed" value="2"><span>2x</span></label>
-    </fieldset>
-
-    <fieldset class="seg" data-key="delayMs">
-      <legend>Pause before the next one</legend>
-      <label><input type="radio" name="delayMs" value="0"><span>None</span></label>
-      <label><input type="radio" name="delayMs" value="500"><span>0.5s</span></label>
-      <label><input type="radio" name="delayMs" value="1000"><span>1s</span></label>
-      <label><input type="radio" name="delayMs" value="2000"><span>2s</span></label>
-    </fieldset>
-
-    <div class="stop">
-      <p class="legend">Stop after</p>
-      <div>
-        <div class="stepper" data-path="stopAfter.videos" data-step="5" data-max="500" data-unit="videos">
-          <button type="button" class="minus" aria-label="Fewer videos">−</button>
-          <output aria-live="polite"></output>
-          <button type="button" class="plus" aria-label="More videos">+</button>
-        </div>
-        <p class="caption">Videos</p>
+  <main>
+    <section aria-labelledby="h-auto">
+      <h2 id="h-auto">Auto-next <span class="hint">Alt+Shift+A</span></h2>
+      <div class="tiles">
+        <label class="tile"><input type="checkbox" role="switch" data-path="youtube.shorts" aria-label="Auto-next on YouTube Shorts"><svg><use href="#i-shorts"/></svg><span>YouTube</span></label>
+        <label class="tile"><input type="checkbox" role="switch" data-path="instagram.reels" aria-label="Auto-next on Instagram Reels"><svg><use href="#i-camera"/></svg><span>Instagram</span></label>
+        <label class="tile"><input type="checkbox" role="switch" data-path="facebook.reels" aria-label="Auto-next on Facebook Reels"><svg><use href="#i-people"/></svg><span>Facebook</span></label>
       </div>
-      <div>
-        <div class="stepper" data-path="stopAfter.minutes" data-step="5" data-max="600" data-unit="min">
-          <button type="button" class="minus" aria-label="Fewer minutes">−</button>
-          <output aria-live="polite"></output>
-          <button type="button" class="plus" aria-label="More minutes">+</button>
-        </div>
-        <p class="caption">Minutes</p>
-      </div>
-    </div>
-  </section>
+    </section>
 
-  <footer class="keys">
-    <span><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd> Auto on/off</span>
-    <span><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> Speed</span>
-    <a href="#" id="shortcuts">Change keys</a>
+    <section aria-labelledby="h-yt">
+      <h2 id="h-yt">YouTube videos</h2>
+      <div class="group tinted">
+        <label class="row" data-needs="debugger"><svg><use href="#i-skip"/></svg><span>Click “Skip” on ads</span><input type="checkbox" role="switch" class="switch" data-path="youtube.skipAds"></label>
+        <label class="row"><svg><use href="#i-autoplay"/></svg><span>Keep Autoplay on</span><input type="checkbox" role="switch" class="switch" data-path="youtube.autoplay"></label>
+        <label class="row" data-needs="debugger"><svg><use href="#i-chat"/></svg><span>Answer “Continue watching?”</span><input type="checkbox" role="switch" class="switch" data-path="youtube.keepWatching"></label>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-ads">
+      <div class="heading">
+        <h2 id="h-ads">Move past sponsored clips</h2>
+        <select data-path="sponsoredWait" aria-label="Wait before moving past a sponsored clip">
+          <option value="0">Random (under 5 sec)</option>
+          <option value="1">After 1 sec</option>
+          <option value="2">After 2 sec</option>
+          <option value="3">After 3 sec</option>
+          <option value="4">After 4 sec</option>
+          <option value="5">After 5 sec</option>
+        </select>
+      </div>
+      <div class="group tinted">
+        <label class="row"><svg><use href="#i-shorts"/></svg><span>YouTube Shorts</span><input type="checkbox" role="switch" class="switch" data-path="youtube.skipSponsored"></label>
+        <label class="row"><svg><use href="#i-camera"/></svg><span>Instagram Reels</span><input type="checkbox" role="switch" class="switch" data-path="instagram.skipSponsored"></label>
+        <label class="row"><svg><use href="#i-people"/></svg><span>Facebook Reels</span><input type="checkbox" role="switch" class="switch" data-path="facebook.skipSponsored"></label>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-play">
+      <h2 id="h-play">Shorts and Reels playback</h2>
+      <div class="group">
+        <div class="row tall" role="group" aria-label="Speed"><svg><use href="#i-speed"/></svg><span>Speed <span class="hint">Alt+Shift+S</span></span>
+          <button type="button" class="round" id="slower" aria-label="Slower"><svg><use href="#i-minus"/></svg></button>
+          <output id="speed" aria-live="polite"></output>
+          <button type="button" class="round" id="faster" aria-label="Faster"><svg><use href="#i-plus"/></svg></button>
+        </div>
+      </div>
+      <div class="group">
+        <label class="row"><svg><use href="#i-pause"/></svg><span>Pause before the next one</span>
+          <select data-path="delayMs">
+            <option value="0">None</option>
+            <option value="500">0.5 sec</option>
+            <option value="1000">1 sec</option>
+            <option value="2000">2 sec</option>
+          </select>
+        </label>
+        <div class="row" role="group" aria-labelledby="l-stop"><svg><use href="#i-timer"/></svg><span id="l-stop">Stop after</span>
+          <select data-path="stopAfter.videos" data-unit="videos" aria-label="Stop after a number of videos">
+            <option value="0">No video limit</option>
+            <option value="5">5 videos</option>
+            <option value="10">10 videos</option>
+            <option value="15">15 videos</option>
+            <option value="20">20 videos</option>
+            <option value="30">30 videos</option>
+            <option value="50">50 videos</option>
+            <option value="100">100 videos</option>
+          </select>
+          <select data-path="stopAfter.minutes" data-unit="min" aria-label="Stop after a number of minutes">
+            <option value="0">No time limit</option>
+            <option value="5">5 min</option>
+            <option value="10">10 min</option>
+            <option value="15">15 min</option>
+            <option value="20">20 min</option>
+            <option value="30">30 min</option>
+            <option value="45">45 min</option>
+            <option value="60">60 min</option>
+            <option value="90">90 min</option>
+            <option value="120">120 min</option>
+          </select>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <button type="button" id="shortcuts"><svg><use href="#i-keys"/></svg>Change shortcuts</button>
+    <button type="button" id="options"><svg><use href="#i-tune"/></svg>Full page</button>
   </footer>
 
   <script src="../content/common.js"></script>

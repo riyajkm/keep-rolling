@@ -17,11 +17,16 @@
     chrome.tabs.getCurrent((tab) => { if (tab) document.body.classList.add('in-tab'); });
   }
 
+  const SPEEDS = [1, 1.25, 1.5, 2]; // same steps as the on-video button (content/ui.js)
+  const speedEl = document.getElementById('speed');
+  const slower = document.getElementById('slower');
+  const faster = document.getElementById('faster');
   const savedEl = document.getElementById('saved');
   let savedTimer = 0;
 
   function start(stored) {
-    const settings = KR.mergeSettings(KR.DEFAULTS, stored);
+    let settings = KR.mergeSettings(KR.DEFAULTS, stored);
+    const controls = document.querySelectorAll('[data-path]');
     const save = () => {
       chrome.storage.local.set({ settings });
       savedEl.textContent = 'Saved';
@@ -34,63 +39,59 @@
       for (const row of document.querySelectorAll('[data-needs="debugger"]')) row.remove();
     }
 
-    // Switches
-    for (const box of document.querySelectorAll('input[data-path]')) {
-      box.checked = Boolean(getPath(settings, box.dataset.path));
-      box.addEventListener('change', () => {
-        setPath(settings, box.dataset.path, box.checked);
+    const render = () => {
+      for (const el of controls) {
+        const value = getPath(settings, el.dataset.path);
+        if (el.type === 'checkbox') {
+          el.checked = Boolean(value);
+          continue;
+        }
+        // Keep a saved value that isn't in the menu (older versions allowed any multiple of 5).
+        if (![...el.options].some((o) => o.value === String(value))) {
+          el.add(new Option(`${value} ${el.dataset.unit || ''}`.trim(), String(value)));
+        }
+        el.value = String(value);
+      }
+      speedEl.textContent = `${settings.speed}x`;
+      slower.disabled = settings.speed <= SPEEDS[0];
+      faster.disabled = settings.speed >= SPEEDS[SPEEDS.length - 1];
+    };
+
+    const stepSpeed = (dir) => {
+      const i = SPEEDS.indexOf(Number(settings.speed)) + dir;
+      settings.speed = SPEEDS[Math.min(SPEEDS.length - 1, Math.max(0, i))];
+      render();
+      save();
+    };
+    slower.addEventListener('click', () => stepSpeed(-1));
+    faster.addEventListener('click', () => stepSpeed(1));
+
+    for (const el of controls) {
+      el.addEventListener('change', () => {
+        setPath(settings, el.dataset.path, el.type === 'checkbox' ? el.checked : Number(el.value));
         save();
       });
     }
+    render();
 
-    // Segmented choices (speed, pause before next)
-    for (const group of document.querySelectorAll('.seg')) {
-      const key = group.dataset.key;
-      const current = String(settings[key]);
-      for (const radio of group.querySelectorAll('input[type="radio"]')) {
-        radio.checked = radio.value === current;
-        radio.addEventListener('change', () => {
-          settings[key] = Number(radio.value);
-          save();
-        });
-      }
-    }
+    // Pick up changes made elsewhere (on-video buttons, shortcuts), so saving here never undoes them.
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== 'local' || !changes.settings) return;
+      settings = KR.mergeSettings(KR.DEFAULTS, changes.settings.newValue);
+      render();
+    });
 
-    // Stop-after steppers: 0 shows "Off"
-    for (const stepper of document.querySelectorAll('.stepper')) {
-      const path = stepper.dataset.path;
-      const step = Number(stepper.dataset.step);
-      const max = Number(stepper.dataset.max);
-      const out = stepper.querySelector('output');
-      const show = () => {
-        const v = getPath(settings, path);
-        out.textContent = v > 0 ? String(v) : 'Off';
-        out.classList.toggle('off', v === 0);
-      };
-      const change = (dir) => {
-        const v = getPath(settings, path);
-        // From 0, "+" goes to the first step; then whole steps.
-        const next = Math.min(max, Math.max(0, dir > 0 ? (v === 0 ? step : v + step) : v - step));
-        setPath(settings, path, next);
-        show();
-        save();
-      };
-      stepper.querySelector('.minus').addEventListener('click', () => change(-1));
-      stepper.querySelector('.plus').addEventListener('click', () => change(1));
-      show();
-    }
-
-    document.getElementById('shortcuts').addEventListener('click', (e) => {
-      e.preventDefault();
+    document.getElementById('shortcuts').addEventListener('click', () => {
       chrome.tabs.create({ url: 'chrome://extensions/shortcuts' });
     });
+    document.getElementById('options').addEventListener('click', () => chrome.runtime.openOptionsPage());
   }
 
   // Works in the extension, and with a stub when previewed as a plain file.
   if (globalThis.chrome && chrome.storage && chrome.storage.local) {
     chrome.storage.local.get('settings', (data) => start(data && data.settings));
   } else {
-    globalThis.chrome = { storage: { local: { set() {} } }, tabs: { create() {} } };
+    globalThis.chrome = { storage: { local: { set() {} }, onChanged: { addListener() {} } }, tabs: { create() {} } };
     start(undefined);
   }
 })();

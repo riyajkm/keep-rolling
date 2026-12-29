@@ -201,8 +201,8 @@
     // Auto button / Alt+Shift+A. After the limit is hit, it starts a fresh session instead.
     function toggleAuto() {
       if (KR.settings[site][feature] && KR.session.stopped) {
-        KR.resetSession();
         const v = KR.findActiveVideo();
+        KR.resetSession(v ? v.currentSrc : undefined);
         if (v && v.paused) v.play().catch(() => {});
         return;
       }
