@@ -1,7 +1,7 @@
 // Builds the Chrome Web Store copy of Keep Rolling into dist/store/ and zips it.
 // The store build leaves out the `debugger` permission, so YouTube ad Skip and the
 // "Continue watching?" answer switch themselves off (see KR.canTrustedClick). It also leaves out
-// sound and floating on other websites, which don't fit the store's single-purpose rule.
+// volume boost and the floating player, which don't fit the store's single-purpose rule.
 // The GitHub release keeps the full feature set.
 //
 //   node scripts/build-store.mjs
@@ -20,8 +20,15 @@ for (const f of FILES) cpSync(join(root, f), join(out, f), { recursive: true });
 const manifest = JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8'));
 manifest.permissions = ['storage'];
 delete manifest.optional_permissions;
-delete manifest.commands['float-video']; // the page script handles this shortcut on the three sites
-rmSync(join(out, 'content', 'float.js'));
+delete manifest.commands['float-video'];
+const LEFT_OUT = ['content/sound.js', 'content/media.js', 'content/float.js'];
+for (const f of LEFT_OUT) rmSync(join(out, f));
+for (const script of manifest.content_scripts) script.js = script.js.filter((f) => !LEFT_OUT.includes(f));
+const popup = join(out, 'popup', 'popup.html');
+const html = readFileSync(popup, 'utf8');
+const lean = html.replace(/ *<script src="\.\.\/content\/sound\.js"><\/script>\r?\n/, '');
+if (lean === html) throw new Error('popup.html no longer loads sound.js: update this script');
+writeFileSync(popup, lean);
 manifest.description =
   'Hands-free Shorts and Reels: moves to the next YouTube Short, Instagram Reel or Facebook Reel when one ends.';
 writeFileSync(join(out, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');

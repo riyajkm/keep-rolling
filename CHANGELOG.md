@@ -2,6 +2,9 @@
 
 Versions follow [semantic versioning](https://semver.org): new features raise the middle number, fixes raise the last one.
 
+## 0.10.1 (2026-12-30)
+- The Chrome Web Store build no longer includes volume boost, sound choices or the floating player, to keep it to one purpose. The GitHub version keeps them all.
+
 ## 0.10.0 (2026-12-30)
 - Volume, Sound and Float now work on any website, such as Google Meet. On other sites they change only the tab you're on. Chrome asks for access to tab sound the first time you boost one. A boost lasts until you close the tab or set it back to 100%.
 - Not in the Chrome Web Store build, which keeps to the three sites.

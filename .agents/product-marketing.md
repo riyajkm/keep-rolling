@@ -4,8 +4,8 @@
 Free, open-source Chrome extension (MIT) for hands-free short videos. When a YouTube Short, Instagram Reel or Facebook Reel ends, it moves to the next one. On-video **Auto** and **speed** buttons, stop after N videos or M minutes, keyboard shortcuts. Optional: swipe past "Sponsored" clips after 1 to 5 s or a random time under 5 s (off by default).
 
 Two editions:
-- **Chrome Web Store** (from v0.5.2): no `debugger` permission, so no YouTube ad Skip click and no "Continue watching?" answer. Decided 2026-12-16 to pass store review (least-privilege and single-purpose rules).
-- **GitHub release** (github.com/riyajkm/keep-rolling): full version, including the ad Skip click. Installed with Load unpacked.
+- **Chrome Web Store** (from v0.5.2): no `debugger` permission, so no YouTube ad Skip click and no "Continue watching?" answer. Decided 2026-12-16 to pass store review (least-privilege and single-purpose rules). Since v0.10.1 it also has no volume boost, sound choices or floating player: decided 2026-12-30, same reason.
+- **GitHub release** (github.com/riyajkm/keep-rolling): full version, including the ad Skip click, plus volume boost and the floating player on any website. Installed with Load unpacked.
 
 ## Maker and audience
 Riyaj Kafardeen, Sri Lankan solo builder. Reels series "Tamil Tech" in Sri Lankan Tamil with English tech words, on Facebook, Instagram, YouTube Shorts and TikTok. Audience: Sri Lankan Tamil viewers who watch a lot of Shorts and Reels on a laptop or desktop.

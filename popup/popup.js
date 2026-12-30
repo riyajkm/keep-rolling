@@ -28,7 +28,7 @@
   // ---------- The tab you're on ----------
 
   // On other websites, Volume and Sound change that one tab instead of the Shorts/Reels setting.
-  // The store build leaves these permissions out, so there it stays with the three sites.
+  // The store build has neither, nor the permissions they need.
   const OURS = /^https:\/\/(www\.youtube|www\.instagram|www\.facebook|web\.facebook)\.com\//;
   const TAB_PATHS = ['volume', 'sound'];
   let tab = null; // the web page in front, if there is one
@@ -99,6 +99,10 @@
     // Features that need a permission this build doesn't have (store build: no debugger).
     if (!KR.canTrustedClick()) {
       for (const row of document.querySelectorAll('[data-needs="debugger"]')) row.remove();
+    }
+    // The store build has no volume boost or floating player.
+    if (!globalThis.KRSound) {
+      for (const row of document.querySelectorAll('[data-needs="media"]')) row.remove();
     }
 
     // The daily limit can be lowered at any time, but raising it or turning it off waits a day.

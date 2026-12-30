@@ -274,6 +274,7 @@
       speedBtn.firstChild.replaceChildren(icon(ICONS.speed, false));
       speedBtn.lastChild.textContent = speedLabel(speed);
 
+      if (!floatBtn) return;
       const floating = Boolean(document.pictureInPictureElement);
       floatBtn.classList.toggle('kr-on', floating);
       floatBtn.setAttribute('aria-pressed', String(floating));
@@ -307,7 +308,8 @@
     function build() {
       const root = document.createElement('div');
       root.className = `kr-controls ${themeClass}`;
-      root.append(makeItem(toggleAuto), makeItem(cycleSpeed), makeItem(() => KR.toggleFloat()));
+      root.append(makeItem(toggleAuto), makeItem(cycleSpeed));
+      if (KR.toggleFloat) root.append(makeItem(() => KR.toggleFloat())); // not in the store build
       shield(root);
       render(root);
       return root;

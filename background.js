@@ -3,7 +3,9 @@
 // YouTube ignores script clicks, so we briefly attach Chrome's debugger to the tab,
 // press/release the mouse at the button's centre, and detach straight away.
 
-importScripts('content/usage.js', 'content/sound.js');
+importScripts('content/usage.js');
+// The store build has no volume boost, so it ships without this file.
+if (chrome.runtime.getManifest().permissions.includes('offscreen')) importScripts('content/sound.js');
 
 const busy = new Set(); // tabIds with a click in progress
 

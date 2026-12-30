@@ -1,6 +1,6 @@
-# Chrome Web Store listing draft (v0.10.0, store build)
+# Chrome Web Store listing draft (v0.10.1, store build)
 
-Package: `dist/keep-rolling-v0.10.0-store.zip` (built with `node scripts/build-store.mjs`; permissions: `storage` only, plus host access to youtube.com, instagram.com, facebook.com).
+Package: `dist/keep-rolling-v0.10.1-store.zip` (built with `node scripts/build-store.mjs`; permissions: `storage` only, plus host access to youtube.com, instagram.com, facebook.com).
 
 ## Store listing
 
@@ -24,13 +24,11 @@ What it does:
 • Daily limit for Shorts and Reels. Lower it any time; raising it waits until tomorrow. Off by default.
 • Say how many clips you'll watch, and get a break at that number. Off by default.
 • Watch history. Clips and time per site, for today and the last 7 days.
-• Floating player. Keep the video on top of your other windows.
-• Volume boost up to 600%, with clearer voices or more bass.
-• Keyboard shortcuts. Alt+Shift+K turns Auto on/off, Alt+Shift+S changes speed, Alt+Shift+F floats the video.
+• Keyboard shortcuts. Alt+Shift+K turns Auto on/off, Alt+Shift+S changes speed.
 • Keep Autoplay on for regular YouTube videos.
 • Optional, off by default: move past clips labelled "Sponsored" after 1 to 5 seconds, or a random time under 5, the same as swiping past them yourself. A countdown shows on the clip, and Stay lets you watch it instead. Ads are never blocked, muted or sped up.
 
-It won't move on if you paused the video, are typing, or the tab is in the background (unless the video is floating).
+It won't move on if you paused the video, are typing, or the tab is in the background.
 
 Privacy: no account, no server, no analytics. Settings and watch history are saved in your browser and never leave it. History is only dates, sites, clip counts, times and breaks, plus the last five clips that left early, and you can clear it.
 
@@ -50,11 +48,11 @@ Not affiliated with or endorsed by YouTube, Google, Instagram, Facebook or Meta.
 
 ## Privacy practices tab
 **Single purpose:**
-Keep Rolling controls how you watch videos on YouTube, Instagram and Facebook: it moves to the next Short or Reel when one ends, adjusts the playing video (speed, volume, floating window), and helps you limit how much you watch (stop-after, breaks, watch history).
+Keep Rolling controls how you watch videos on YouTube, Instagram and Facebook: it moves to the next Short or Reel when one ends, changes the playback speed, and helps you limit how much you watch (stop-after, breaks, watch history).
 
 **Permission justifications:**
-- `storage`: Saves the user's settings (on/off switches, pause length, speed, volume, limits) and daily watch totals (date, site, clip count, seconds) in chrome.storage.local. Nothing is sent anywhere.
-- Host permissions (youtube.com, instagram.com, facebook.com): The content scripts run only on these sites to detect when the playing short video ends, move to the next one, add the Auto, speed and Float buttons, adjust the video's volume, count clips and time, and show the break card.
+- `storage`: Saves the user's settings (on/off switches, pause length, speed, limits) and daily watch totals (date, site, clip count, seconds) in chrome.storage.local. Nothing is sent anywhere.
+- Host permissions (youtube.com, instagram.com, facebook.com): The content scripts run only on these sites to detect when the playing short video ends, move to the next one, add the Auto and speed buttons, count clips and time, and show the break card.
 
 **Remote code:** No, I am not using remote code. All JavaScript is in the package.
 
@@ -63,8 +61,7 @@ Keep Rolling controls how you watch videos on YouTube, Instagram and Facebook: i
 **Privacy policy URL:** Watch totals stay on the device and are never sent anywhere. If the form asks for a policy, use the README's Privacy section: https://github.com/riyajkm/keep-rolling#privacy
 
 ## Before submitting
-- Try breaks, floating and volume boost on live Instagram and Facebook. Only YouTube is confirmed so far.
-- Decide whether the store edition carries volume boost and the floating player: reviewers may question them under the single-purpose rule.
+- Try breaks on live Instagram and Facebook. Only YouTube is confirmed so far.
 - Run the `ship-check` skill.
 
 ## Distribution

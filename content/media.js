@@ -19,7 +19,7 @@
     }
   };
 
-  // Alt+Shift+F where Chrome has no float-video shortcut set (the store build has none). When it
+  // Alt+Shift+F where Chrome has no float-video shortcut set. When it
   // is set, Chrome handles the keys itself and the page never sees them.
   addEventListener('keydown', (e) => {
     if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey || e.code !== 'KeyF' || e.repeat) return;

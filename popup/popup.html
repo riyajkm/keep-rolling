@@ -68,12 +68,12 @@
           <output aria-live="polite"></output>
           <button type="button" class="round" data-step="1" aria-label="Faster"><svg><use href="#i-plus"/></svg></button>
         </div>
-        <div class="row tall stepper" role="group" aria-label="Volume" data-path="volume" data-steps="100,150,200,300,400,500,600" data-suffix="%"><svg><use href="#i-volume"/></svg><span>Volume <span class="hint" data-tab-hint></span></span>
+        <div class="row tall stepper" data-needs="media" role="group" aria-label="Volume" data-path="volume" data-steps="100,150,200,300,400,500,600" data-suffix="%"><svg><use href="#i-volume"/></svg><span>Volume <span class="hint" data-tab-hint></span></span>
           <button type="button" class="round" data-step="-1" aria-label="Quieter"><svg><use href="#i-minus"/></svg></button>
           <output aria-live="polite"></output>
           <button type="button" class="round" data-step="1" aria-label="Louder"><svg><use href="#i-plus"/></svg></button>
         </div>
-        <label class="row"><svg><use href="#i-sound"/></svg><span>Sound <span class="hint" data-tab-hint></span></span>
+        <label class="row" data-needs="media"><svg><use href="#i-sound"/></svg><span>Sound <span class="hint" data-tab-hint></span></span>
           <select data-path="sound" data-type="text">
             <option value="normal">Normal</option>
             <option value="voice">Clearer voices</option>
@@ -114,7 +114,7 @@
             <option value="120">120 min</option>
           </select>
         </div>
-        <button type="button" class="row nav" id="float"><svg><use href="#i-float"/></svg><span>Float the video</span><span class="hint keep" data-command="float-video">Alt+Shift+F</span></button>
+        <button type="button" class="row nav" data-needs="media" id="float"><svg><use href="#i-float"/></svg><span>Float the video</span><span class="hint keep" data-command="float-video">Alt+Shift+F</span></button>
         <button type="button" class="row nav" data-open="youtube"><svg><use href="#i-autoplay"/></svg><span>YouTube videos</span><svg class="go"><use href="#i-next"/></svg></button>
         <button type="button" class="row nav" data-open="ads"><svg><use href="#i-tag"/></svg><span>Sponsored clips</span><svg class="go"><use href="#i-next"/></svg></button>
       </div>
