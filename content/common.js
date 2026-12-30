@@ -279,6 +279,7 @@
   // Short/Reel watched, so time spent elsewhere on the site doesn't count.
   KR.session = { count: 0, startedAt: null, stopped: false };
   KR.refreshControls = () => {}; // replaced by ui.js
+  KR.isFeedPage = () => false; // Shorts/Reels page? Replaced by ui.js
   KR.takeBreakIfDue = () => false; // replaced by watch.js
   KR.isOnBreak = () => false; // replaced by watch.js
   KR.toast = () => {}; // replaced by ui.js
@@ -320,7 +321,12 @@
       if (KR.isUnwatched()) return stay('tab is hidden (background tab, minimized, or window covered)');
       if (isActivePage && !isActivePage()) return stay('not on a Shorts/Reels page, or turned off');
       if (isTypingTarget(document.activeElement)) return stay('you are typing');
-      if (findActiveVideo() !== video) return stay('another video is now the main one on screen');
+      const main = findActiveVideo();
+      if (main && main !== video) { // you swiped on: don't start the old clip again off screen
+        if (onStay) onStay();
+        return skip('another video is now the main one on screen');
+      }
+      if (!main) return stay('the video is no longer on screen');
       // This clip is finished, so it counts toward the limit.
       if (!isSameClip(KR.session.resumedClip, clip)) KR.session.count += 1;
       KR.session.resumedClip = null;

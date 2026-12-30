@@ -2,6 +2,12 @@
 
 Versions follow [semantic versioning](https://semver.org): new features raise the middle number, fixes raise the last one.
 
+## 1.0.0 (2026-12-30)
+First full release: everything added since 0.5.2, listed below, plus these fixes.
+- Fixed: after **Stop after** finished, the break, plan and daily limit cards didn't show until you clicked Auto or reloaded.
+- Fixed: the floating window could jump to a preview or another post. It now moves along only on Shorts and Reels.
+- Fixed: swiping on during the pause at the end of a clip could start the old clip again off screen.
+
 ## 0.10.1 (2026-12-30)
 - The Chrome Web Store build no longer includes volume boost, sound choices or the floating player, to keep it to one purpose. The GitHub version keeps them all.
 

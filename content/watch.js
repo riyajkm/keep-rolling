@@ -162,7 +162,7 @@
   KR.takeBreakIfDue = function (onContinue) {
     if (card) return true;
     const reason = stopReason();
-    if (!reason || KR.session.stopped || KR.isTypingTarget(document.activeElement)) return false;
+    if (!reason || KR.isTypingTarget(document.activeElement)) return false;
     showBreak(reason, onContinue);
     return true;
   };

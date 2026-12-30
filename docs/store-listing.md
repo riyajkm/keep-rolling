@@ -1,6 +1,6 @@
-# Chrome Web Store listing draft (v0.10.1, store build)
+# Chrome Web Store listing draft (v1.0.0, store build)
 
-Package: `dist/keep-rolling-v0.10.1-store.zip` (built with `node scripts/build-store.mjs`; permissions: `storage` only, plus host access to youtube.com, instagram.com, facebook.com).
+Package: `dist/keep-rolling-v1.0.0-store.zip` (built with `node scripts/build-store.mjs`; permissions: `storage` only, plus host access to youtube.com, instagram.com, facebook.com).
 
 ## Store listing
 

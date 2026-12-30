@@ -31,6 +31,8 @@ It never blocks, mutes or speeds up ads. Ads play until YouTube shows the Skip b
 3. Click **Load unpacked** and choose the unzipped folder.
 4. Pin Keep Rolling to the toolbar. Click it to change settings, or right-click it and choose **Options**.
 
+**Updating:** put the new files in the **same folder** as before, replacing the old ones. Then click reload on the Keep Rolling card at `chrome://extensions` and refresh your open tabs. If you load a new folder instead, Chrome adds a second copy with empty settings, and two copies running together can skip clips.
+
 Works in Chrome 116 or newer and other Chromium browsers (Edge, Brave).
 
 ## Permissions

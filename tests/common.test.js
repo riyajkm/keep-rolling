@@ -186,6 +186,33 @@ async function finishClip(clip) {
   return advanced;
 }
 
+test('swiping on during the pause does not restart the old clip', async () => {
+  const box = (top) => () => ({ left: 0, top, right: 100, bottom: top + 100, width: 100, height: 100 });
+  const make = (n, top) => ({ currentSrc: `blob:${n}`, duration: 20, isConnected: true, paused: false, ended: false,
+    plays: 0, pause() { this.paused = true; }, play() { this.plays += 1; this.paused = false; return Promise.resolve(); },
+    getBoundingClientRect: box(top) });
+  const old = make(1, 0);
+  const next = make(2, 100);
+  Object.assign(globalThis, { innerWidth: 100, innerHeight: 100,
+    document: { hidden: false, activeElement: null, querySelectorAll: () => [old, next] } });
+  let advanced = false;
+  let stayed = false;
+  try {
+    KR.settings = KR.mergeSettings(KR.DEFAULTS, { delayMs: 20 });
+    KR.resetSession();
+    KR.scheduleAdvance(old, () => { advanced = true; }, () => true, () => { stayed = true; });
+    assert.strictEqual(old.paused, true);
+    old.getBoundingClientRect = box(-100);
+    next.getBoundingClientRect = box(0);
+    await new Promise((resolve) => setTimeout(resolve, 60));
+  } finally {
+    delete globalThis.document;
+    delete globalThis.innerWidth;
+    delete globalThis.innerHeight;
+  }
+  assert.deepStrictEqual([old.plays, advanced, stayed], [0, false, true]);
+});
+
 // One reused player with no source address, like Facebook's; or a player and source per clip.
 for (const [name, clipOf] of [
   ['own source', (n) => ({ currentSrc: `blob:${n}`, duration: 20 })],

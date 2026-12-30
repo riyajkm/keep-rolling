@@ -243,6 +243,7 @@
   KR.mountControls = function ({ site, feature, isPage, likeSel, commentSel }) {
     const themeClass = { youtube: 'kr-yt', instagram: 'kr-ig', facebook: 'kr-fb' }[site];
     let floating = null;
+    KR.isFeedPage = isPage;
 
     function render(root) {
       const on = Boolean(KR.settings[site][feature]);

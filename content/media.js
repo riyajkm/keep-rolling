@@ -32,11 +32,12 @@
     document.addEventListener(type, () => KR.refreshControls(), true);
   }
 
-  // Some sites use a new player for each clip: move the floating window along to it.
+  // Some sites use a new player for each clip: move the floating window along to it. Only on
+  // Shorts/Reels: elsewhere another playing video is just a preview or the next post.
   let moving = false;
   setInterval(async () => {
     const floating = document.pictureInPictureElement;
-    if (!floating || moving) return;
+    if (!floating || moving || !KR.isFeedPage()) return;
     const video = KR.findActiveVideo();
     if (!video || video === floating || video.paused || !video.readyState) return;
     moving = true;
