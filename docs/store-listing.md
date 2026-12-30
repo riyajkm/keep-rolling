@@ -36,15 +36,11 @@ Free and open source (MIT): https://github.com/riyajkm/keep-rolling
 
 Not affiliated with or endorsed by YouTube, Google, Instagram, Facebook or Meta.
 
-## Graphics (to make from the screen recordings)
+## Graphics
+All in `docs/store-images/`. The Keep Rolling controls and panels are captured from the v1.0.0 store build; the clips are original drawings and the watch numbers are sample data.
 - Icon 128×128: `icons/icon128.png` (already in the package).
-- Screenshots, 1280×800, full bleed, 3 to 5:
-  1. A YouTube Short with the Auto and speed buttons on the video.
-  2. An Instagram Reel with the buttons.
-  3. A Facebook Reel with the buttons.
-  4. The settings popup.
-  5. The "Done" state after stop-after.
-- Small promo tile 440×280: icon + "Keep Rolling" + "Shorts & Reels, hands-free".
+- Screenshots, 1280×800, upload in this order: `1-auto-next.png`, `2-settings.png`, `3-take-a-break.png`, `4-history-and-limits.png`, `5-choose-clips.png`.
+- Small promo tile, 440×280: `promo-small-440x280.png`.
 
 ## Privacy practices tab
 **Single purpose:**
